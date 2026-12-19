@@ -1,10 +1,11 @@
 """Store A mock service — two-step checkout + live Judge's Challenge toggles."""
 
 from pathlib import Path
+import os
 import re
 from typing import Any, Optional
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -16,18 +17,43 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "static"
 NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
 
+ENGINE_ORIGIN = os.getenv("ENGINE_ORIGIN", "http://127.0.0.1:8001").rstrip("/")
+ALLOWED_ENGINE_ORIGINS = sorted(
+    {
+        ENGINE_ORIGIN,
+        "http://127.0.0.1:8001",
+        "http://localhost:8001",
+    }
+    | ({os.getenv("ADDITIONAL_ALLOWED_ORIGIN", "").rstrip("/")} - {""})
+)
+
 BASE_ITEM_PRICE = 120.00
 ADDON_WARRANTY_PRICE = 19.99
 HIDDEN_DRIP_FEE = 14.50
 
-app = FastAPI(title="DarkPattern Sentinel - Store A Service", version="0.3.0")
+app = FastAPI(title="DarkPattern Sentinel - Store A Service", version="0.4.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ENGINE_ORIGINS,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept", "Origin"],
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+def _require_engine_or_self_origin(request: Request) -> None:
+    """Allow /admin/toggles only from the Sentinel Engine origin (or Store A's own /admin UI)."""
+    origin = (request.headers.get("origin") or "").rstrip("/")
+    if not origin:
+        return
+    host = request.headers.get("host", "")
+    self_origin = f"{request.url.scheme}://{host}".rstrip("/") if host else ""
+    allowed = set(ALLOWED_ENGINE_ORIGINS) | ({self_origin} - {""})
+    if origin not in allowed:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Origin {origin!r} is not authorized to access Store A /admin/toggles.",
+        )
 
 try:
     from fastapi.templating import Jinja2Templates
@@ -118,7 +144,8 @@ def checkout_page(
 
 
 @app.get("/admin/toggles")
-def get_admin_toggles() -> dict[str, Any]:
+def get_admin_toggles(request: Request) -> dict[str, Any]:
+    _require_engine_or_self_origin(request)
     return {
         "toggles": store_state.get_toggles().model_dump(),
         "allowlist": list(PATCH_ALLOWLIST),
@@ -126,7 +153,8 @@ def get_admin_toggles() -> dict[str, Any]:
 
 
 @app.post("/admin/toggles")
-def post_admin_toggles(payload: ToggleUpdate) -> dict[str, Any]:
+def post_admin_toggles(payload: ToggleUpdate, request: Request) -> dict[str, Any]:
+    _require_engine_or_self_origin(request)
     updated = store_state.update_toggles(payload)
     return {
         "status": "updated",

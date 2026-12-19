@@ -1,10 +1,12 @@
 """DarkPattern Sentinel orchestrator. Run from sentinel-engine/: uvicorn main:app --port 8001"""
 import asyncio
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 import logging
 import os
 from pathlib import Path
 import re
+from threading import Lock
 import time
 from typing import Any, Literal
 import uuid
@@ -34,15 +36,68 @@ logger = logging.getLogger("sentinel.main")
 
 STORE_URL = os.getenv("STORE_URL", "http://127.0.0.1:8000").rstrip("/")
 STORE_B_URL = os.getenv("STORE_B_URL", "http://127.0.0.1:8002").rstrip("/")
+ENGINE_ORIGIN = os.getenv("ENGINE_ORIGIN", "http://127.0.0.1:8001").rstrip("/")
+ALLOWED_ENGINE_ORIGINS = sorted(
+    {
+        ENGINE_ORIGIN,
+        "http://127.0.0.1:8001",
+        "http://localhost:8001",
+    }
+    | ({os.getenv("ADDITIONAL_ALLOWED_ORIGIN", "").rstrip("/")} - {""})
+)
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "20"))
 INDEX_HTML = Path(__file__).resolve().parent / "static" / "index.html"
 NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
 ledger = receipts.ReceiptLedger()
 _busy = asyncio.Lock()
+_rate_lock = Lock()
+_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
 _active_target: dict[str, Any] = {
     "store": "A",
     "store_url": STORE_URL,
     "store_dir": patcher.DEFAULT_STORE_DIR,
 }
+
+
+def _enforce_same_origin(request: Request) -> None:
+    """Reject cross-origin browser POSTs on mutating audit/approve endpoints."""
+    host = request.headers.get("host", "")
+    self_origin = f"{request.url.scheme}://{host}".rstrip("/") if host else ""
+    allowed = set(ALLOWED_ENGINE_ORIGINS) | ({self_origin} - {""})
+
+    origin = (request.headers.get("origin") or "").rstrip("/")
+    if origin:
+        if origin not in allowed:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Cross-origin request forbidden ({origin}).",
+            )
+        return
+
+    referer = request.headers.get("referer") or ""
+    if referer and not any(referer.startswith(a + "/") or referer == a for a in allowed):
+        raise HTTPException(
+            status_code=403,
+            detail="Cross-origin referer forbidden.",
+        )
+
+
+def _enforce_rate_limit(request: Request) -> None:
+    """Simple per-IP sliding 60-second rate limiter on POST /api/audit and /api/approve."""
+    forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    client_ip = forwarded or (request.client.host if request.client else "unknown")
+    now = time.monotonic()
+    window = 60.0
+    with _rate_lock:
+        q = _rate_buckets[client_ip]
+        while q and (now - q[0]) > window:
+            q.popleft()
+        if len(q) >= RATE_LIMIT_PER_MINUTE:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Rate limit exceeded ({RATE_LIMIT_PER_MINUTE}/min for {client_ip}).",
+            )
+        q.append(now)
 
 
 def _resolve_store_target(store: str | None = None, custom_url: str | None = None) -> dict[str, Any]:
@@ -56,16 +111,17 @@ def _resolve_store_target(store: str | None = None, custom_url: str | None = Non
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    await asyncio.to_thread(ledger.rebuild)
     await asyncio.to_thread(log_startup_models)
     yield
 
 
-app = FastAPI(title="DarkPattern Sentinel", version="3.1.0", lifespan=lifespan)
+app = FastAPI(title="DarkPattern Sentinel", version="3.2.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ENGINE_ORIGINS,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept", "Origin"],
 )
 
 
@@ -176,10 +232,13 @@ async def api_state() -> dict[str, Any]:
 
 @app.post("/api/audit")
 async def api_audit(
+    request: Request,
     store: str = Query(default="A", description="Target store A or B"),
     store_url: str | None = Query(default=None, description="Optional explicit store base URL"),
     drafter: Literal["gemini", "deterministic"] = Query(default="gemini"),
 ) -> Any:
+    _enforce_same_origin(request)
+    _enforce_rate_limit(request)
     if _busy.locked():
         raise HTTPException(409, "An audit or approval is already running.")
     async with _busy:
@@ -238,7 +297,9 @@ async def api_audit(
 
 
 @app.post("/api/approve")
-async def api_approve(req: ApproveRequest) -> dict[str, Any]:
+async def api_approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
+    _enforce_same_origin(request)
+    _enforce_rate_limit(request)
     if _busy.locked():
         raise HTTPException(409, "An audit or approval is already running.")
     async with _busy:
@@ -378,8 +439,17 @@ async def get_evidence_png(run_id: str, filename: str):
         raise HTTPException(status_code=400, detail="Invalid run_id or evidence filename.")
     root = patcher.get_sandbox_root()
     target = (root / run_id / "evidence" / filename).resolve()
-    if not target.is_relative_to(root) or not target.is_file():
-        raise HTTPException(status_code=404, detail=f"Evidence screenshot {filename!r} not found for {run_id!r}.")
+    if not target.is_relative_to(root):
+        raise HTTPException(status_code=400, detail="Invalid evidence path.")
+    if not target.is_file():
+        restored = await asyncio.to_thread(
+            receipts.download_evidence_from_gcs, run_id, filename, target
+        )
+        if not restored or not target.is_file():
+            raise HTTPException(
+                status_code=404,
+                detail=f"Evidence screenshot {filename!r} not found for {run_id!r}.",
+            )
     return FileResponse(target, media_type="image/png", headers=NO_CACHE_HEADERS)
 
 
@@ -411,12 +481,16 @@ async def _proxy_store_toggles(
 ) -> dict[str, Any]:
     target = _resolve_store_target(store=store)
     url = f"{target['store_url']}/admin/toggles"
+    headers = {
+        "Accept": "application/json",
+        "Origin": ENGINE_ORIGIN,
+    }
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             if method == "GET":
-                resp = await client.get(url, headers={"Accept": "application/json"})
+                resp = await client.get(url, headers=headers)
             else:
-                resp = await client.post(url, json=payload or {})
+                resp = await client.post(url, json=payload or {}, headers=headers)
             resp.raise_for_status()
             return resp.json()
     except httpx.HTTPStatusError as exc:
