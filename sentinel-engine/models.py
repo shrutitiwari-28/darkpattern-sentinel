@@ -109,6 +109,7 @@ class ProofResult(BaseModel):
     any_dark_pattern_detected: bool
     verdict: Literal["PASS", "FAIL"] = "PASS"
     verdicts: dict[DarkPatternName, PatternVerdict]
+    evidence: dict[str, Any] = Field(default_factory=dict)
     proof_hash: str = ""
     timestamp: str = Field(default_factory=utc_now_iso)
 
@@ -122,6 +123,7 @@ class ProofResult(BaseModel):
                     "unanimous_3_of_3": self.unanimous_3_of_3,
                     "verdict": self.verdict,
                     "verdicts": {k: v.model_dump() for k, v in self.verdicts.items()},
+                    "evidence": self.evidence,
                 }
             )
 

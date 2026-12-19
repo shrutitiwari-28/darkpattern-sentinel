@@ -75,13 +75,16 @@ def compute_diff_hash(unified_diff: str) -> str:
 
 
 def prepare_sandbox(run_id: str, store_dir: str | Path | None = None) -> Path:
-    """Copy ONLY the allowlisted files into get_sandbox_root()/run_id."""
+    """Copy ONLY the allowlisted files into get_sandbox_root()/run_id (preserving evidence/)."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", run_id):
         raise PatchError(f"Unsafe run_id: {run_id!r}")
     store = Path(store_dir or os.getenv("STORE_SERVICE_DIR") or DEFAULT_STORE_DIR).resolve()
     run_dir = get_sandbox_root() / run_id
-    if run_dir.exists():
-        shutil.rmtree(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    for sub in ("templates", "static"):
+        sub_path = run_dir / sub
+        if sub_path.exists():
+            shutil.rmtree(sub_path)
     for rel in PATCH_ALLOWLIST:
         dst = run_dir / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -323,6 +326,7 @@ def run_preflight_verification(
         return pf_proof.verdict, pf_proof.unanimous_3_of_3
     finally:
         shutil.rmtree(preflight_dir, ignore_errors=True)
+        shutil.rmtree(get_sandbox_root() / f"{proposal.run_id}-preflight", ignore_errors=True)
 
 
 def generate_proposal(

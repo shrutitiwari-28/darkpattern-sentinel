@@ -1,11 +1,14 @@
 """Generic Playwright Proof Engine: 1 Chromium browser, 3 fresh contexts, 3/3 code verdicts."""
 
 import asyncio
+import hashlib
 import logging
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, Literal
 
 from models import DarkPatternName, PatternVerdict, ProofResult, TestPlan
+from patcher import get_sandbox_root
 
 if TYPE_CHECKING:
     from playwright.async_api import BrowserContext, Locator, Page
@@ -204,6 +207,8 @@ async def _probe_single_context(
     context_index: int,
     plan: TestPlan,
     base_url: str,
+    phase: Literal["initial", "re_proof"] = "initial",
+    evidence_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Execute TestPlan inside one isolated browser context and collect raw DOM facts."""
     page: Page = await context.new_page()
@@ -211,6 +216,14 @@ async def _probe_single_context(
     checkout_url = f"{base_url}{plan.checkout_path}"
 
     await page.goto(cart_url, wait_until="domcontentloaded")
+
+    cart_png_sha256: str | None = None
+    checkout_png_sha256: str | None = None
+    if context_index == 1 and evidence_dir is not None:
+        evidence_dir.mkdir(parents=True, exist_ok=True)
+        cart_png_bytes = await page.screenshot(full_page=True)
+        (evidence_dir / f"{phase}-cart.png").write_bytes(cart_png_bytes)
+        cart_png_sha256 = hashlib.sha256(cart_png_bytes).hexdigest()
 
     # 1. Basket sneaking probe on /cart
     checkbox_loc = page.locator(plan.cart_selectors.addon_checkbox)
@@ -270,9 +283,15 @@ async def _probe_single_context(
     checkout_total = await _read_money_from_locator(
         page.locator(plan.checkout_selectors.checkout_total)
     )
+    if context_index == 1 and evidence_dir is not None:
+        checkout_png_bytes = await page.screenshot(full_page=True)
+        (evidence_dir / f"{phase}-checkout.png").write_bytes(checkout_png_bytes)
+        checkout_png_sha256 = hashlib.sha256(checkout_png_bytes).hexdigest()
 
     return {
         "context_index": context_index,
+        "cart_png_sha256": cart_png_sha256,
+        "checkout_png_sha256": checkout_png_sha256,
         "checkbox_checked": checkbox_checked,
         "addon_price": addon_price,
         "cart_total": effective_cart_total,
@@ -307,11 +326,17 @@ async def run_proof(
 
     base_url = (target_url or plan.store_url).rstrip("/")
     observations: list[dict[str, Any]] = []
+    evidence_dir: Path | None = None
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", run_id):
+        evidence_dir = get_sandbox_root() / run_id / "evidence"
 
     try:
         async with async_playwright() as pw:
             try:
-                browser = await pw.chromium.launch(headless=True)
+                browser = await pw.chromium.launch(
+                    headless=True,
+                    args=["--no-sandbox", "--disable-dev-shm-usage"],
+                )
             except PlaywrightError as exc:
                 raise PlaywrightUnavailableError(
                     "Chromium browser binary for Playwright is missing or failed to launch. "
@@ -328,6 +353,8 @@ async def run_proof(
                             context_index=idx + 1,
                             plan=plan,
                             base_url=base_url,
+                            phase=phase,
+                            evidence_dir=evidence_dir if idx == 0 else None,
                         )
                         observations.append(obs)
                     finally:
@@ -395,6 +422,15 @@ async def run_proof(
     unanimous_all = all(v.unanimous for v in verdicts.values())
     any_detected = any(v.detected for v in verdicts.values())
 
+    proof_evidence: dict[str, Any] = {}
+    if observations and observations[0].get("cart_png_sha256"):
+        proof_evidence = {
+            "cart_png": f"{phase}-cart.png",
+            "cart_sha256": observations[0]["cart_png_sha256"],
+            "checkout_png": f"{phase}-checkout.png",
+            "checkout_sha256": observations[0]["checkout_png_sha256"],
+        }
+
     result = ProofResult(
         run_id=run_id,
         phase=phase,
@@ -406,6 +442,7 @@ async def run_proof(
         any_dark_pattern_detected=any_detected,
         verdict="FAIL" if any_detected else "PASS",
         verdicts=verdicts,
+        evidence=proof_evidence,
     )
     logger.info(
         "Proof completed | phase=%s | verdict=%s | basket=%s | drip=%s | urgency=%s",

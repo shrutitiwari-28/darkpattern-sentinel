@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import logging
 import os
 from pathlib import Path
+import re
 import time
 from typing import Any, Literal
 import uuid
@@ -365,6 +366,21 @@ async def api_demo_tamper(req: TamperDemoRequest) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+_RUN_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_EVIDENCE_FILE_RE = re.compile(r"^(initial|re_proof)-(cart|checkout)\.png$")
+
+
+@app.get("/api/evidence/{run_id}/{filename}")
+async def get_evidence_png(run_id: str, filename: str):
+    if not _RUN_ID_RE.fullmatch(run_id) or not _EVIDENCE_FILE_RE.fullmatch(filename):
+        raise HTTPException(status_code=400, detail="Invalid run_id or evidence filename.")
+    root = patcher.get_sandbox_root()
+    target = (root / run_id / "evidence" / filename).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        raise HTTPException(status_code=404, detail=f"Evidence screenshot {filename!r} not found for {run_id!r}.")
+    return FileResponse(target, media_type="image/png", headers=NO_CACHE_HEADERS)
 
 
 @app.get("/verify-receipt/{receipt_id}")

@@ -835,6 +835,57 @@
     background: var(--vermilion-bg);
     border-color: var(--vermilion-bd);
   }
+  .ev-shots {
+    margin-top: 4px;
+    padding: 8px 9px;
+    border-radius: 8px;
+    background: var(--well);
+    border: 1px solid var(--border);
+    display: grid;
+    gap: 6px;
+  }
+  .ev-shots-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .ev-shot {
+    display: grid;
+    gap: 3px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .ev-shot img {
+    width: 100%;
+    height: 86px;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+  }
+  .ev-shot-empty {
+    height: 86px;
+    border-radius: 5px;
+    border: 1px dashed var(--border-strong);
+    display: grid;
+    place-items: center;
+    font-size: 10.5px;
+    color: var(--faint);
+    background: var(--surface);
+  }
+  .ev-shot-cap {
+    font: 500 9.5px var(--mono);
+    color: var(--mute);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ev-disclaimer {
+    font-size: 10.5px;
+    font-style: italic;
+    color: var(--mute);
+  }
   .reproof-top {
     display: flex;
     justify-content: space-between;
@@ -1780,6 +1831,36 @@
           "</div>";
       }
 
+      var shotsHtml = "";
+      if (initProof && initProof.evidence && S.run_id) {
+        var pageSlug = pt.key === "drip_pricing" ? "checkout" : "cart";
+        var beforeHash = pageSlug === "checkout" ? initProof.evidence.checkout_sha256 : initProof.evidence.cart_sha256;
+        var afterHash = reProof && reProof.evidence
+          ? (pageSlug === "checkout" ? reProof.evidence.checkout_sha256 : reProof.evidence.cart_sha256)
+          : null;
+        var beforeUrl = "/api/evidence/" + encodeURIComponent(initProof.run_id || S.run_id) + "/initial-" + pageSlug + ".png";
+        var afterUrl = reProof
+          ? ("/api/evidence/" + encodeURIComponent(reProof.run_id || S.run_id) + "/re_proof-" + pageSlug + ".png")
+          : null;
+
+        shotsHtml =
+          '<div class="ev-shots">' +
+            '<div class="ev-shots-grid">' +
+              '<a class="ev-shot" href="' + beforeUrl + '" target="_blank" rel="noopener" title="Open full Context #1 initial-' + pageSlug + '.png">' +
+                '<img src="' + beforeUrl + '" alt="Before patch ' + pageSlug + ' screenshot" loading="lazy" />' +
+                '<span class="ev-shot-cap">Before &middot; ' + esc((beforeHash || "").slice(0, 10)) + "\u2026</span>" +
+              "</a>" +
+              (afterUrl
+                ? ('<a class="ev-shot" href="' + afterUrl + '" target="_blank" rel="noopener" title="Open full Context #1 re_proof-' + pageSlug + '.png">' +
+                    '<img src="' + afterUrl + '" alt="After patch ' + pageSlug + ' screenshot" loading="lazy" />' +
+                    '<span class="ev-shot-cap">After &middot; ' + esc((afterHash || "").slice(0, 10)) + "\u2026</span>" +
+                  "</a>")
+                : '<div class="ev-shot"><div class="ev-shot-empty">Awaiting re-proof</div><span class="ev-shot-cap">After &middot; pending</span></div>') +
+            "</div>" +
+            '<div class="ev-disclaimer">Screenshots illustrate; the proof is the DOM check.</div>' +
+          "</div>";
+      }
+
       return (
         '<article class="card proof-card ' + cardTone + '">' +
           '<div class="panel-head" style="margin-bottom:0">' +
@@ -1798,6 +1879,7 @@
             chips.map(function (c) { return '<span class="chip">' + esc(c) + "</span>"; }).join("") +
           "</div>" +
           reproofHtml +
+          shotsHtml +
         "</article>"
       );
     }).join("");
