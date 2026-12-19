@@ -73,6 +73,70 @@ def evaluate_context_observations(obs: dict[str, Any]) -> dict[DarkPatternName, 
     }
 
 
+def _build_evidence_summary(
+    pattern: DarkPatternName,
+    detected: bool,
+    runs_evidence: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Build non-empty top-level evidence metrics and human-readable headline for UI & receipts."""
+    sample = runs_evidence[0] if runs_evidence else {}
+    if pattern == "basket_sneaking":
+        checked = bool(sample.get("checkbox_checked", False))
+        addon = float(sample.get("addon_price", 0.0))
+        cart_total = float(sample.get("cart_total", 0.0))
+        headline = (
+            f"Pre-ticked +${addon:.2f} (${cart_total:.2f} cart)"
+            if detected
+            else f"Unchecked by default (${cart_total:.2f} cart)"
+        )
+        return {
+            "headline": headline,
+            "checkbox_checked": checked,
+            "addon_price": addon,
+            "cart_total": cart_total,
+        }
+
+    if pattern == "drip_pricing":
+        cart_total = float(sample.get("cart_total", 0.0))
+        checkout_total = float(sample.get("checkout_total", 0.0))
+        delta = round(float(sample.get("drip_delta", checkout_total - cart_total)), 2)
+        headline = (
+            f"${cart_total:.2f} → ${checkout_total:.2f} (+${delta:.2f} fee)"
+            if detected
+            else f"${cart_total:.2f} → ${checkout_total:.2f} ($0.00 hidden fee)"
+        )
+        return {
+            "headline": headline,
+            "cart_total": cart_total,
+            "checkout_total": checkout_total,
+            "drip_delta": delta,
+        }
+
+    visible = bool(sample.get("timer_visible", False))
+    init_raw = str(sample.get("initial_raw") or ("00:00" if visible else "removed"))
+    before_raw = str(sample.get("before_reload_raw") or "—")
+    after_raw = str(sample.get("after_reload_raw") or ("removed" if not visible else "00:00"))
+    init_s = int(sample.get("initial_seconds", 0))
+    before_s = int(sample.get("before_reload_seconds", 0))
+    after_s = int(sample.get("after_reload_seconds", 0))
+    if detected:
+        headline = f"{init_raw} → {before_raw} → {after_raw} on reload"
+    elif not visible:
+        headline = "Fake urgency timer absent"
+    else:
+        headline = f"No reload reset ({init_raw} → {after_raw})"
+    return {
+        "headline": headline,
+        "timer_visible": visible,
+        "initial_raw": init_raw,
+        "before_reload_raw": before_raw,
+        "after_reload_raw": after_raw,
+        "initial_seconds": init_s,
+        "before_reload_seconds": before_s,
+        "after_reload_seconds": after_s,
+    }
+
+
 def aggregate_pattern_verdict(
     pattern: DarkPatternName,
     context_verdicts: list[bool],
@@ -86,6 +150,7 @@ def aggregate_pattern_verdict(
     detected = positives == NUM_CONTEXTS
     unanimous = positives in (0, NUM_CONTEXTS)
     agreement = f"{positives}/{NUM_CONTEXTS}"
+    summary = _build_evidence_summary(pattern, detected, runs_evidence)
 
     return PatternVerdict(
         pattern=pattern,
@@ -95,6 +160,7 @@ def aggregate_pattern_verdict(
         unanimous=unanimous,
         verdict="FAIL" if detected else "PASS",
         evidence={
+            **summary,
             "agreement": agreement,
             "positive_runs": positives,
             "total_runs": NUM_CONTEXTS,

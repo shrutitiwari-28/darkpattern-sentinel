@@ -5,6 +5,7 @@ import re
 from typing import Any, Optional
 
 from fastapi import FastAPI, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -13,12 +14,19 @@ from state import PATCH_ALLOWLIST, ToggleUpdate, store_state
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "static"
+NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
 
 BASE_ITEM_PRICE = 120.00
 ADDON_WARRANTY_PRICE = 19.99
 HIDDEN_DRIP_FEE = 14.50
 
-app = FastAPI(title="DarkPattern Sentinel - Store A Service", version="0.2.0")
+app = FastAPI(title="DarkPattern Sentinel - Store A Service", version="0.3.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 try:
@@ -36,6 +44,7 @@ def _render_template(request: Request, template_name: str, context: dict[str, An
             request=request,
             name=template_name,
             context=context,
+            headers=NO_CACHE_HEADERS,
         )
     raw = (TEMPLATES_DIR / template_name).read_text(encoding="utf-8")
     rendered = re.sub(
@@ -43,7 +52,7 @@ def _render_template(request: Request, template_name: str, context: dict[str, An
         lambda m: str(context.get(m.group(1), "")),
         raw,
     )
-    return HTMLResponse(content=rendered)
+    return HTMLResponse(content=rendered, headers=NO_CACHE_HEADERS)
 
 
 @app.get("/health")

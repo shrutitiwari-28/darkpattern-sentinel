@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from typing import Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 PlannerSource = Literal["gemini", "fallback"]
 DarkPatternName = Literal["basket_sneaking", "drip_pricing", "false_urgency"]
@@ -133,6 +133,25 @@ class PatchProposal(BaseModel):
             self.diff_lines = len(self.unified_diff.splitlines())
 
 
+class ApproveRequest(BaseModel):
+    """Human approval gate payload accepting diff_hash (and legacy aliases) without 422 errors."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    diff_hash: str | None = None
+    approved_diff_sha256: str | None = None
+    sha256: str | None = None
+    run_id: str | None = None
+    approver: str = "human-reviewer"
+    note: str | None = None
+
+    def resolved_hash(self) -> str:
+        for candidate in (self.diff_hash, self.approved_diff_sha256, self.sha256):
+            if candidate is not None and str(candidate).strip():
+                return str(candidate).strip()
+        return ""
+
+
 class Receipt(BaseModel):
     """Tamper-evident hash-chained verification receipt stored in versioned GCS."""
 
@@ -153,19 +172,9 @@ class Receipt(BaseModel):
     gcs_generation: str | None = None
 
     def compute_sha256(self) -> str:
+        excluded = {"sha256", "gcs_object", "gcs_generation"}
         return canonical_sha256(
-            {
-                "receipt_id": self.receipt_id,
-                "run_id": self.run_id,
-                "planner_source": self.planner_source,
-                "plan_hash": self.plan_hash,
-                "diff_hash": self.diff_hash,
-                "before_proof_hash": self.before_proof_hash,
-                "after_proof_hash": self.after_proof_hash,
-                "approved_at": self.approved_at,
-                "created_at": self.created_at,
-                "prev_sha256": self.prev_sha256,
-            }
+            {k: v for k, v in self.model_dump(mode="json").items() if k not in excluded}
         )
 
     def model_post_init(self, __context: Any) -> None:
