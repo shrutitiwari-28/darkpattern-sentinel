@@ -3,41 +3,44 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DarkPattern Sentinel v3 — Regulatory Forensics Ledger</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<title>DarkPattern Sentinel — CCPA 2023 E-Commerce Compliance Studio</title>
 <style>
   :root {
-    --bg: #F6F3EC;
-    --surface: #FFFDF9;
-    --well: #EFECE4;
-    --well-deep: #E6E1D6;
-    --ink: #171615;
-    --ink-soft: #3D3A36;
-    --mute: #635E57;
-    --faint: #8C867C;
-    --border: rgba(23, 22, 21, 0.14);
-    --border-strong: rgba(23, 22, 21, 0.28);
+    --canvas: #F7F5F0;
+    --surface: #FFFFFF;
+    --surface-elevated: rgba(255, 255, 255, 0.88);
+    --well: #F1EFE9;
+    --well-strong: #E8E4DC;
 
-    --vermilion: #D94826;
-    --vermilion-bg: rgba(217, 72, 38, 0.085);
-    --vermilion-bd: rgba(217, 72, 38, 0.34);
+    --ink: #151514;
+    --ink-2: #3A3835;
+    --mute: #68645E;
+    --faint: #928D85;
 
-    --verdigris: #157A5C;
-    --verdigris-bg: rgba(21, 122, 92, 0.085);
-    --verdigris-bd: rgba(21, 122, 92, 0.34);
+    --hairline: rgba(21, 21, 20, 0.095);
+    --hairline-strong: rgba(21, 21, 20, 0.20);
 
-    --amber: #B86B14;
-    --amber-bg: rgba(184, 107, 20, 0.095);
-    --amber-bd: rgba(184, 107, 20, 0.36);
+    --coral: #C94124;
+    --coral-bg: rgba(201, 65, 36, 0.075);
+    --coral-bd: rgba(201, 65, 36, 0.28);
+
+    --verdigris: #127356;
+    --verdigris-bg: rgba(18, 115, 86, 0.08);
+    --verdigris-bd: rgba(18, 115, 86, 0.28);
+
+    --ochre: #A86212;
+    --ochre-bg: rgba(168, 98, 18, 0.085);
+    --ochre-bd: rgba(168, 98, 18, 0.28);
+
+    --slate: #355272;
+    --slate-bg: rgba(53, 82, 114, 0.075);
+    --slate-bd: rgba(53, 82, 114, 0.24);
 
     --serif: "Newsreader", Georgia, "Times New Roman", serif;
     --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
-    --spring: cubic-bezier(0.22, 1.35, 0.36, 1);
-    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   * { box-sizing: border-box; }
@@ -46,34 +49,40 @@
     margin: 0;
     padding: 0;
     min-height: 100vh;
-    background-color: var(--bg);
+    background-color: var(--canvas);
     color: var(--ink);
     font: 14px/1.55 var(--sans);
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Subtle warm paper grain overlay */
-  body::before {
-    content: "";
+  /* Atmospheric light-editorial mesh + ultra-fine noise */
+  .atmosphere {
     position: fixed;
     inset: 0;
     pointer-events: none;
     z-index: 0;
-    opacity: 0.42;
-    background-image:
-      radial-gradient(circle at 18% 0%, rgba(184, 107, 20, 0.055), transparent 52%),
-      radial-gradient(circle at 86% 100%, rgba(21, 122, 92, 0.045), transparent 48%),
-      url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+    overflow: hidden;
+    background:
+      radial-gradient(640px 420px at 10% 4%, rgba(224, 112, 85, 0.085), transparent 68%),
+      radial-gradient(700px 460px at 88% 8%, rgba(82, 116, 152, 0.075), transparent 68%),
+      radial-gradient(620px 460px at 56% 96%, rgba(18, 115, 86, 0.07), transparent 68%);
+  }
+  .atmosphere::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.36;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
   }
 
-  .page {
+  .shell {
     position: relative;
     z-index: 1;
-    max-width: 1240px;
+    max-width: 1120px;
     margin: 0 auto;
-    padding: 26px 22px 84px;
+    padding: 22px 20px 88px;
     display: grid;
-    gap: 18px;
+    gap: 20px;
   }
 
   .mono, code {
@@ -81,59 +90,30 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .num {
-    font-variant-numeric: tabular-nums;
-  }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow: 0 1px 2px rgba(23, 22, 21, 0.03), 0 12px 28px -22px rgba(23, 22, 21, 0.16);
-  }
-
-  .well {
-    background: var(--well);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-  }
-
-  .enter {
-    opacity: 0;
-    transform: translateY(10px);
-    animation: fadeUp 0.55s var(--ease-out) forwards;
-    animation-delay: calc(var(--d, 0) * 65ms);
-  }
-  @keyframes fadeUp {
-    to { opacity: 1; transform: translateY(0); }
-  }
-
   h1, h2, h3 {
     margin: 0;
     color: var(--ink);
   }
-
   h1 {
     font-family: var(--serif);
     font-weight: 600;
     font-size: clamp(26px, 3vw, 34px);
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    letter-spacing: -0.022em;
+    line-height: 1.12;
   }
-
   h2 {
     font-family: var(--serif);
     font-weight: 600;
-    font-size: 21px;
-    letter-spacing: -0.015em;
-    line-height: 1.2;
+    font-size: 24px;
+    letter-spacing: -0.018em;
+    line-height: 1.18;
   }
-
   h3 {
     font-family: var(--serif);
     font-weight: 600;
     font-size: 18px;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.012em;
+    line-height: 1.25;
   }
 
   .eyebrow {
@@ -144,547 +124,881 @@
   }
 
   .sub {
-    margin: 4px 0 0;
+    margin: 5px 0 0;
     color: var(--mute);
-    font-size: 13px;
+    font-size: 13.5px;
+    line-height: 1.5;
   }
 
-  /* ---- Masthead ---- */
-  .masthead {
-    padding: 20px 24px;
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    box-shadow:
+      0 1px 2px rgba(21, 21, 20, 0.025),
+      0 18px 40px -28px rgba(21, 21, 20, 0.12);
+  }
+
+  .well {
+    background: var(--well);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+  }
+
+  /* ---- Top Header + Floating Liquid-Spring Pill Bar ---- */
+  .topbar {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    border-top: 3px solid var(--ink);
+    justify-content: space-between;
+    gap: 14px;
+    padding: 6px 2px;
   }
 
   .brand {
     display: flex;
-    align-items: flex-start;
-    gap: 15px;
+    align-items: center;
+    gap: 12px;
   }
-
-  .seal-mark {
-    width: 44px;
-    height: 44px;
+  .brand-mark {
+    width: 38px;
+    height: 38px;
     border-radius: 11px;
-    background: var(--well);
-    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
     display: grid;
     place-items: center;
-    flex: none;
-    position: relative;
+    box-shadow: 0 4px 12px -6px rgba(21, 21, 20, 0.14);
   }
-  .seal-mark svg {
-    width: 23px;
-    height: 23px;
+  .brand-mark svg {
+    width: 20px;
+    height: 20px;
     stroke: var(--ink);
     fill: none;
-    stroke-width: 1.75;
+    stroke-width: 1.8;
   }
-  .seal-mark::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
-    border-radius: 14px;
-    border: 1px dashed rgba(23, 22, 21, 0.22);
-  }
-
-  .tagline {
+  .brand-title {
     font-family: var(--serif);
-    font-style: italic;
-    color: var(--ink-soft);
-    font-size: 14.5px;
-    margin: 4px 0 0;
+    font-weight: 600;
+    font-size: 19px;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+  }
+  .brand-sub {
+    font-size: 11.5px;
+    color: var(--mute);
   }
 
-  .meta-Cluster {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .pill {
+  .pill-nav {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 5px 11px;
+    padding: 4px;
     border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--well);
-    color: var(--ink);
-    font-size: 12px;
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: border-color 0.18s, background 0.18s, transform 0.15s;
+    background: rgba(241, 239, 233, 0.88);
+    border: 1px solid var(--hairline);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
-  a.pill:hover {
+  .pill-glider {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    width: 96px;
+    border-radius: 999px;
     background: var(--surface);
-    border-color: var(--ink);
-    transform: translateY(-1px);
+    border: 1px solid var(--hairline);
+    box-shadow: 0 2px 8px -2px rgba(21, 21, 20, 0.10);
+    transform: translate3d(4px, 0, 0);
+    transition: transform 0.36s var(--ease), width 0.36s var(--ease);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .pill-tab {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+    padding: 7px 15px;
+    border-radius: 999px;
+    font: 600 12.5px/1 var(--sans);
+    color: var(--mute);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.22s var(--ease);
+    white-space: nowrap;
+  }
+  .pill-tab[aria-selected="true"] {
+    color: var(--ink);
+  }
+  .pill-count {
+    font: 600 10.5px/1 var(--mono);
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--well);
+    color: var(--ink-2);
   }
 
+  .status-cluster {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-elevated);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
   .dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: var(--faint);
   }
-  .pill.online {
-    background: var(--verdigris-bg);
-    border-color: var(--verdigris-bd);
-    color: var(--verdigris);
-  }
-  .pill.online .dot {
+  .status-pill.online .dot {
     background: var(--verdigris);
-    box-shadow: 0 0 0 3px rgba(21, 122, 92, 0.16);
+    box-shadow: 0 0 0 3px rgba(18, 115, 86, 0.14);
   }
-  .pill.offline {
-    background: var(--vermilion-bg);
-    border-color: var(--vermilion-bd);
-    color: var(--vermilion);
+  .status-pill.offline {
+    border-color: var(--coral-bd);
+    color: var(--coral);
+    background: var(--coral-bg);
   }
-  .pill.offline .dot { background: var(--vermilion); }
-
-  .pill.gemini {
-    background: var(--verdigris-bg);
+  .status-pill.offline .dot { background: var(--coral); }
+  .status-pill.gemini {
     border-color: var(--verdigris-bd);
     color: var(--verdigris);
+    background: var(--verdigris-bg);
   }
-  .pill.fallback {
-    background: var(--amber-bg);
-    border-color: var(--amber-bd);
-    color: var(--amber);
+  .status-pill.fallback {
+    border-color: var(--ochre-bd);
+    color: var(--ochre);
+    background: var(--ochre-bg);
   }
 
-  /* ---- 6-State Springy Stepper + Curved 3D Evidence Ribbon ---- */
-  .stage-shell {
-    padding: 22px 24px 20px;
+  /* ---- Horizontal 4-Step Progress Rail ---- */
+  .rail-card {
+    padding: 18px 24px;
     display: grid;
-    gap: 20px;
-    overflow: hidden;
-  }
-
-  .stage-top {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
     gap: 12px;
   }
-
-  .stepper {
+  .rail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .wizard-rail {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 6px;
-    padding: 6px 0 2px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding-top: 4px;
   }
-
-  .rail {
+  .rail-line {
     position: absolute;
-    top: 24px;
-    left: 8.33%;
-    right: 8.33%;
+    top: 21px;
+    left: 12.5%;
+    right: 12.5%;
     height: 2px;
-    background: var(--well-deep);
+    background: var(--well-strong);
     z-index: 0;
+    overflow: hidden;
   }
-
-  .rail-fill {
+  .rail-line-fill {
+    width: 100%;
     height: 100%;
-    width: 0%;
     background: var(--ink);
-    transition: width 0.75s var(--spring), background-color 0.35s;
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 0.55s var(--ease), background-color 0.3s;
   }
-  .rail-fill.awaiting { background: var(--amber); }
-  .rail-fill.done { background: var(--verdigris); }
+  .rail-line-fill.pause { background: var(--ochre); }
+  .rail-line-fill.sealed { background: var(--verdigris); }
 
-  .step-node {
+  .rail-step {
     position: relative;
     z-index: 1;
+    border: 0;
+    background: transparent;
+    padding: 0;
     display: grid;
     justify-items: center;
-    gap: 8px;
+    gap: 7px;
     text-align: center;
+    cursor: default;
+    font-family: inherit;
   }
+  .rail-step.reachable { cursor: pointer; }
 
-  .step-circle {
-    width: 36px;
-    height: 36px;
+  .rail-node {
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     background: var(--surface);
-    border: 1.5px solid var(--border-strong);
+    border: 1.5px solid var(--hairline-strong);
     display: grid;
     place-items: center;
-    font: 600 12px var(--mono);
+    font: 600 11.5px var(--mono);
     color: var(--mute);
-    transition: transform 0.48s var(--spring), background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+    transition: transform 0.36s var(--ease), background-color 0.25s, border-color 0.25s, color 0.25s, box-shadow 0.25s;
   }
-  .step-circle svg {
+  .rail-node svg {
     display: none;
-    width: 16px;
-    height: 16px;
-    stroke: #FFFDF9;
+    width: 15px;
+    height: 15px;
+    stroke: #FFFFFF;
     fill: none;
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-
-  .step-label {
-    font-size: 11.5px;
+  .rail-title {
+    font-size: 12px;
     font-weight: 600;
     color: var(--mute);
-    letter-spacing: -0.01em;
-    transition: color 0.25s, transform 0.35s var(--spring);
+    transition: color 0.25s;
   }
 
-  .step-node.done .step-circle {
+  .rail-step.done .rail-node {
     background: var(--verdigris);
     border-color: var(--verdigris);
-    color: #FFFDF9;
-    transform: scale(1.03);
+    color: #FFFFFF;
   }
-  .step-node.done .step-circle span { display: none; }
-  .step-node.done .step-circle svg { display: block; }
-  .step-node.done .step-circle path {
-    stroke-dasharray: 24;
-    stroke-dashoffset: 24;
-    animation: drawCheck 0.42s var(--ease-out) forwards;
-  }
-  @keyframes drawCheck { to { stroke-dashoffset: 0; } }
-  .step-node.done .step-label { color: var(--ink); }
+  .rail-step.done .rail-node span { display: none; }
+  .rail-step.done .rail-node svg { display: block; }
+  .rail-step.done .rail-title { color: var(--ink-2); }
+  .rail-step.reachable:hover .rail-node { transform: translateY(-1px) scale(1.05); }
 
-  .step-node.active .step-circle {
+  .rail-step.current .rail-node {
     background: var(--ink);
     border-color: var(--ink);
-    color: #FFFDF9;
-    transform: scale(1.14) translateY(-2px);
-    box-shadow: 0 8px 18px -6px rgba(23, 22, 21, 0.35);
+    color: #FFFFFF;
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px -5px rgba(21, 21, 20, 0.32);
   }
-  .step-node.active .step-label {
-    color: var(--ink);
-    transform: translateY(1px);
-  }
+  .rail-step.current .rail-title { color: var(--ink); }
 
-  .step-node.active.awaiting .step-circle {
-    background: var(--amber);
-    border-color: var(--amber);
-    box-shadow: 0 0 0 5px rgba(184, 107, 20, 0.16);
+  .rail-step.current.pause .rail-node {
+    background: var(--ochre);
+    border-color: var(--ochre);
+    box-shadow: 0 0 0 4px rgba(168, 98, 18, 0.14);
   }
-  .step-node.active.awaiting .step-label {
-    color: var(--amber);
-  }
+  .rail-step.current.pause .rail-title { color: var(--ochre); }
 
-  /* ---- Curved / Tilted 3D Forensic Evidence Ribbon ---- */
-  .ribbon-viewport {
-    position: relative;
-    background: var(--well);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px 0 22px;
-    overflow: hidden;
-    perspective: 1150px;
+  /* ---- Stage Transitions (GPU opacity + translate3d) ---- */
+  .view-pane { display: none; }
+  .view-pane.active {
+    display: block;
+    animation: stageIn 0.36s var(--ease) both;
   }
-
-  .ribbon-viewport::before,
-  .ribbon-viewport::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 68px;
-    z-index: 3;
-    pointer-events: none;
-  }
-  .ribbon-viewport::before {
-    left: 0;
-    background: linear-gradient(90deg, var(--well) 12%, rgba(239, 236, 228, 0));
-  }
-  .ribbon-viewport::after {
-    right: 0;
-    background: linear-gradient(270deg, var(--well) 12%, rgba(239, 236, 228, 0));
-  }
-
-  .ribbon-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 16px 10px;
-    position: relative;
-    z-index: 4;
-  }
-
-  .ribbon-stage {
-    transform-style: preserve-3d;
-    transform: rotateX(12deg) rotateZ(-1.6deg);
-    transform-origin: center center;
-    padding: 4px 0;
-  }
-
-  .ribbon-track {
-    display: flex;
-    gap: 14px;
-    width: max-content;
-    padding: 4px 14px;
-    animation: ribbonGlide 34s linear infinite;
-    will-change: transform;
-  }
-  .ribbon-viewport:hover .ribbon-track,
-  .ribbon-viewport.paused .ribbon-track {
-    animation-play-state: paused;
-  }
-
-  @keyframes ribbonGlide {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(-50%, 0, 0); }
-  }
-
-  .ev-frame {
-    width: 248px;
-    flex: none;
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    padding: 12px 14px;
+  .step-pane { display: none; }
+  .step-pane.active {
     display: grid;
-    gap: 6px;
-    box-shadow: 0 8px 18px -12px rgba(23, 22, 21, 0.22);
-    transition: transform 0.3s var(--spring), border-color 0.25s;
+    gap: 18px;
+    animation: stageIn 0.36s var(--ease) both;
   }
-  /* Subtle vertical arc cadence across cards */
-  .ev-frame:nth-child(3n+1) { transform: translateY(-3px) rotateY(3deg); }
-  .ev-frame:nth-child(3n+2) { transform: translateY(2px) rotateY(0deg); }
-  .ev-frame:nth-child(3n)   { transform: translateY(-1px) rotateY(-3deg); }
-  .ev-frame:hover {
-    transform: translateY(-5px) scale(1.02);
-    border-color: var(--ink);
+  @keyframes stageIn {
+    from { opacity: 0; transform: translate3d(0, 8px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 
-  .ev-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    font: 600 10px var(--mono);
-    color: var(--mute);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-
-  .ev-tag {
-    padding: 2px 6px;
-    border-radius: 4px;
-    font: 600 9.5px var(--mono);
-  }
-  .ev-tag.bad { background: var(--vermilion-bg); color: var(--vermilion); border: 1px solid var(--vermilion-bd); }
-  .ev-tag.ok  { background: var(--verdigris-bg); color: var(--verdigris); border: 1px solid var(--verdigris-bd); }
-  .ev-tag.amb { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-bd); }
-
-  .ev-title {
-    font-weight: 700;
-    font-size: 13px;
-    color: var(--ink);
-  }
-
-  .ev-metric {
-    font: 600 13px var(--mono);
-    color: var(--ink-soft);
-    background: var(--well);
-    padding: 5px 8px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .ev-foot {
-    font-size: 11px;
-    color: var(--mute);
-  }
-
-  /* ---- Control & Telemetry Ledger Bar ---- */
-  .ledger-bar {
-    padding: 16px 22px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .btn-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-  }
-
+  /* ---- Buttons & Badges ---- */
   .btn {
-    font: 600 13px var(--sans);
-    padding: 10px 16px;
-    border-radius: 9px;
-    border: 1px solid var(--border-strong);
+    font: 600 13px/1 var(--sans);
+    padding: 11px 17px;
+    border-radius: 10px;
+    border: 1px solid var(--hairline-strong);
     background: var(--surface);
     color: var(--ink);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    transition: transform 0.16s var(--spring), background-color 0.18s, border-color 0.18s, box-shadow 0.18s;
+    text-decoration: none;
+    transition: transform 0.18s var(--ease), background-color 0.18s, border-color 0.18s, box-shadow 0.18s;
   }
   .btn:hover:not(:disabled) {
     background: var(--well);
     border-color: var(--ink);
-    transform: translateY(-1px);
+    transform: translate3d(0, -1px, 0);
   }
   .btn:active:not(:disabled) { transform: scale(0.985); }
-  .btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  .btn:focus-visible, .sw:focus-visible, .hash-box:focus-visible {
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:focus-visible, .pill-tab:focus-visible, .rail-step:focus-visible, .src-opt:focus-visible, .focus-chip:focus-visible, .sw:focus-visible, summary:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
 
-  .btn-primary {
+  .btn-ink {
     background: var(--ink);
     border-color: var(--ink);
-    color: #FFFDF9;
-    box-shadow: 0 6px 16px -6px rgba(23, 22, 21, 0.4);
+    color: #FFFFFF;
+    padding: 13px 22px;
+    font-size: 13.5px;
+    box-shadow: 0 10px 22px -10px rgba(21, 21, 20, 0.42);
   }
-  .btn-primary:hover:not(:disabled) {
-    background: #2C2A28;
-    border-color: #2C2A28;
+  .btn-ink:hover:not(:disabled) {
+    background: #2A2927;
+    border-color: #2A2927;
   }
 
-  .btn-verdigris {
+  .btn-approve {
     background: var(--verdigris);
     border-color: var(--verdigris);
-    color: #FFFDF9;
-    font-weight: 700;
-    padding: 11px 20px;
-    box-shadow: 0 8px 20px -8px rgba(21, 122, 92, 0.55);
+    color: #FFFFFF;
+    padding: 13px 22px;
+    font-size: 13.5px;
+    box-shadow: 0 10px 24px -10px rgba(18, 115, 86, 0.5);
   }
-  .btn-verdigris:hover:not(:disabled) {
-    background: #11654C;
-    border-color: #11654C;
-  }
-
-  .btn-vermilion-ghost {
-    background: var(--vermilion-bg);
-    border-color: var(--vermilion-bd);
-    color: var(--vermilion);
-  }
-  .btn-vermilion-ghost:hover:not(:disabled) {
-    background: rgba(217, 72, 38, 0.15);
-    border-color: var(--vermilion);
+  .btn-approve:hover:not(:disabled) {
+    background: #0E5F47;
+    border-color: #0E5F47;
   }
 
-  .btn-mini {
-    padding: 5px 10px;
-    font-size: 11.5px;
-    border-radius: 7px;
+  .btn-danger-soft {
+    background: var(--coral-bg);
+    border-color: var(--coral-bd);
+    color: var(--coral);
+  }
+  .btn-danger-soft:hover:not(:disabled) {
+    background: rgba(201, 65, 36, 0.13);
+    border-color: var(--coral);
   }
 
-  .hint-text {
-    flex: 1;
-    min-width: 220px;
-    color: var(--ink-soft);
+  .btn-sm {
+    padding: 7px 12px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3.5px 9px;
+    border-radius: 999px;
+    font: 600 10.5px/1 var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge.coral { background: var(--coral-bg); color: var(--coral); border: 1px solid var(--coral-bd); }
+  .badge.verdigris { background: var(--verdigris-bg); color: var(--verdigris); border: 1px solid var(--verdigris-bd); }
+  .badge.ochre { background: var(--ochre-bg); color: var(--ochre); border: 1px solid var(--ochre-bd); }
+  .badge.slate { background: var(--slate-bg); color: var(--slate); border: 1px solid var(--slate-bd); }
+  .badge.neutral { background: var(--well); color: var(--mute); border: 1px solid var(--hairline); }
+
+  /* ---- Step 1: Configure Target ---- */
+  .stage-card { padding: 28px 30px; }
+  @media (max-width: 680px) {
+    .stage-card { padding: 20px 18px; }
+    .wizard-rail { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
+    .rail-line { display: none; }
+  }
+
+  .source-grid {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 860px) {
+    .source-grid { grid-template-columns: 1fr; }
+  }
+
+  .src-opt {
+    text-align: left;
+    padding: 16px 17px;
+    border-radius: 13px;
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface);
+    cursor: pointer;
+    display: grid;
+    gap: 6px;
+    font-family: inherit;
+    transition: transform 0.2s var(--ease), border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  }
+  .src-opt:hover {
+    transform: translate3d(0, -1px, 0);
+    border-color: var(--ink);
+  }
+  .src-opt[aria-checked="true"] {
+    border-color: var(--ink);
+    background: linear-gradient(180deg, rgba(241, 239, 233, 0.65), #FFFFFF);
+    box-shadow: 0 0 0 1px var(--ink), 0 12px 24px -18px rgba(21, 21, 20, 0.25);
+  }
+  .src-opt-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .src-opt strong {
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .src-opt p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--mute);
+    line-height: 1.45;
+  }
+
+  .snippet-box {
+    margin-top: 14px;
+    padding: 16px;
+    display: none;
+    gap: 10px;
+  }
+  .snippet-box.open { display: grid; }
+  .snippet-textarea {
+    width: 100%;
+    min-height: 120px;
+    padding: 11px 13px;
+    border-radius: 9px;
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font: 12px/1.55 var(--mono);
+    resize: vertical;
+  }
+
+  .chip-row {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 860px) {
+    .chip-row { grid-template-columns: 1fr; }
+  }
+
+  .focus-chip {
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--hairline);
+    background: var(--well);
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: inherit;
+    transition: border-color 0.2s, background-color 0.2s, transform 0.18s var(--ease);
+  }
+  .focus-chip[aria-pressed="true"] {
+    background: var(--surface);
+    border-color: var(--ink);
+  }
+  .focus-chip strong {
+    display: block;
     font-size: 13px;
+    color: var(--ink);
+  }
+  .focus-chip span {
+    display: block;
+    font-size: 11.5px;
+    color: var(--mute);
+    margin-top: 2px;
+  }
+  .chip-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid var(--hairline-strong);
+    display: grid;
+    place-items: center;
+    flex: none;
+    font-size: 11px;
+    color: transparent;
+  }
+  .focus-chip[aria-pressed="true"] .chip-check {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #FFFFFF;
   }
 
-  .metrics {
+  .cta-footer {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--hairline);
     display: flex;
     flex-wrap: wrap;
-    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
   }
 
-  .metric {
-    padding-left: 16px;
-    border-left: 1px solid var(--border);
+  /* ---- Step 2: Progressive Live Scan Rail ---- */
+  .scan-list {
+    margin-top: 18px;
+    display: grid;
+    gap: 10px;
   }
-  .metric b {
-    display: block;
-    font: 600 22px/1.1 var(--mono);
-    font-variant-numeric: tabular-nums;
-    color: var(--ink);
-    transition: color 0.3s, transform 0.3s var(--spring);
+  .scan-row {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline);
+    background: var(--well);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    transition: background-color 0.25s, border-color 0.25s, transform 0.25s var(--ease);
   }
-  .metric.alert b { color: var(--vermilion); }
-  .metric.good b  { color: var(--verdigris); }
-  .metric span {
+  .scan-row.active {
+    background: var(--surface);
+    border-color: var(--ink);
+    box-shadow: 0 8px 20px -14px rgba(21, 21, 20, 0.2);
+  }
+  .scan-row.done {
+    background: var(--surface);
+    border-color: var(--verdigris-bd);
+  }
+  .scan-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .scan-bullet {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid var(--hairline-strong);
+    display: grid;
+    place-items: center;
+    font: 600 11px var(--mono);
+    color: var(--mute);
+    flex: none;
+  }
+  .scan-row.active .scan-bullet {
+    border-color: var(--ink);
+    border-top-color: transparent;
+    animation: spin 0.75s linear infinite;
+  }
+  .scan-row.done .scan-bullet {
+    background: var(--verdigris);
+    border-color: var(--verdigris);
+    color: #FFFFFF;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- Step 3: Evidence Cards + Hard Approval Pause ---- */
+  .pause-banner {
+    padding: 15px 20px;
+    border-radius: 14px;
+    background: var(--ochre-bg);
+    border: 1px solid var(--ochre-bd);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .findings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 980px) {
+    .findings-grid { grid-template-columns: 1fr; }
+  }
+
+  .finding-card {
+    padding: 18px 18px 16px;
+    display: grid;
+    gap: 11px;
+    align-content: start;
+    border-top: 3px solid var(--hairline-strong);
+  }
+  .finding-card.fail { border-top-color: var(--coral); }
+  .finding-card.pass { border-top-color: var(--verdigris); }
+  .finding-card.muted-focus { opacity: 0.68; }
+
+  .guideline-tag {
     font-size: 11.5px;
+    color: var(--ink-2);
+    background: var(--well);
+    padding: 5px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--hairline);
+  }
+
+  .numeric-diff {
+    font: 600 13.5px/1.4 var(--mono);
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--well);
+    color: var(--ink);
+    border-left: 3px solid var(--ink);
+  }
+  .finding-card.fail .numeric-diff {
+    border-left-color: var(--coral);
+    background: rgba(201, 65, 36, 0.055);
+  }
+  .finding-card.pass .numeric-diff {
+    border-left-color: var(--verdigris);
+    background: rgba(18, 115, 86, 0.055);
+  }
+
+  .selector-quote {
+    font: 500 11px/1.45 var(--mono);
+    color: var(--mute);
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #FAF9F5;
+    border: 1px solid var(--hairline);
+    overflow-x: auto;
+  }
+
+  .shot-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .shot-frame {
+    display: grid;
+    gap: 4px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .shot-frame img {
+    width: 100%;
+    height: 92px;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 7px;
+    border: 1px solid var(--hairline-strong);
+    background: var(--well);
+  }
+  .shot-placeholder {
+    height: 92px;
+    border-radius: 7px;
+    border: 1px dashed var(--hairline-strong);
+    background: var(--well);
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 6px;
+    font-size: 10.5px;
+    color: var(--mute);
+  }
+  .shot-meta {
+    font: 500 10px var(--mono);
+    color: var(--mute);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shot-caption {
+    font-size: 11px;
+    font-style: italic;
     color: var(--mute);
   }
 
-  /* ---- Main Workspace Grid: Judge's Challenge + 3 Proof Cards ---- */
-  .main-grid {
+  /* ---- Tucked Disclosure Drawers ---- */
+  details.tucked-drawer {
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  details.tucked-drawer > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-weight: 600;
+    font-size: 13px;
+    background: var(--well);
+    user-select: none;
+  }
+  details.tucked-drawer > summary::-webkit-details-marker { display: none; }
+  .drawer-body {
+    padding: 18px 20px;
     display: grid;
-    grid-template-columns: 315px 1fr;
+    gap: 14px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .diff-viewer {
+    border: 1px solid var(--hairline-strong);
+    border-radius: 10px;
+    background: #FAF8F3;
+    max-height: 320px;
+    overflow: auto;
+    font: 400 12px/1.6 var(--mono);
+  }
+  .dline {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    padding-right: 12px;
+    white-space: pre;
+    min-width: max-content;
+  }
+  .dnum {
+    text-align: right;
+    padding-right: 9px;
+    margin-right: 10px;
+    color: var(--faint);
+    border-right: 1px solid var(--hairline);
+    user-select: none;
+  }
+  .dline.fh { background: var(--well); font-weight: 600; color: var(--ink); }
+  .dline.hk { background: var(--ochre-bg); color: var(--ochre); }
+  .dline.ad { background: rgba(18, 115, 86, 0.10); color: #0B533E; }
+  .dline.rm { background: rgba(201, 65, 36, 0.10); color: #8F2812; }
+
+  /* ---- Step 4: Sealed Certificate & Ledger ---- */
+  .seal-hero {
+    padding: 26px 28px;
+    border: 1px solid var(--verdigris-bd);
+    background: linear-gradient(180deg, rgba(18, 115, 86, 0.06), #FFFFFF 55%);
+    display: grid;
     gap: 18px;
-    align-items: start;
   }
-  @media (max-width: 960px) {
-    .main-grid { grid-template-columns: 1fr; }
-    .stepper { grid-template-columns: repeat(3, 1fr); row-gap: 14px; }
-    .rail { display: none; }
+  .cert-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 740px) {
+    .cert-grid { grid-template-columns: 1fr; }
+  }
+  .cert-cell {
+    padding: 10px 13px;
+    border-radius: 9px;
+    background: var(--well);
+    border: 1px solid var(--hairline);
+    display: grid;
+    gap: 2px;
+  }
+  .cert-cell span {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--mute);
+  }
+  .cert-cell code {
+    font-size: 12px;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .panel { padding: 20px 22px; }
-
-  .panel-head {
+  /* ---- Receipt Chain & Tamper Shake ---- */
+  .chain-scroll {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 6px 2px 8px;
+  }
+  .rcpt-node {
+    flex: none;
+    width: 270px;
+    padding: 13px 14px;
+    border-radius: 11px;
+    background: var(--well);
+    border: 1px solid var(--hairline-strong);
+    display: grid;
+    gap: 6px;
+    transition: transform 0.2s var(--ease), border-color 0.2s;
+  }
+  .rcpt-node.genesis {
+    width: 170px;
+    background: var(--surface);
+    border-style: dashed;
+    align-content: center;
+  }
+  .rcpt-node.tampered {
+    width: 315px;
+    border-color: var(--coral);
+    background: var(--coral-bg);
+    animation: shakeCard 0.44s var(--ease);
+  }
+  .rcpt-node.unlinked {
+    border-color: var(--ochre);
+    border-style: dashed;
+    background: var(--ochre-bg);
+  }
+  @keyframes shakeCard {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    20% { transform: translate3d(-6px, 0, 0); }
+    45% { transform: translate3d(6px, 0, 0); }
+    70% { transform: translate3d(-3px, 0, 0); }
+  }
+  .kv-line {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
-    margin-bottom: 12px;
+    gap: 8px;
+    font: 400 11px var(--mono);
+    color: var(--mute);
+  }
+  .kv-line code { color: var(--ink); font-weight: 500; }
+
+  .side-hashes {
+    margin-top: 4px;
+    padding: 7px 8px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--coral-bd);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font: 500 10px/1.35 var(--mono);
   }
 
-  .toggle-list {
-    margin-top: 10px;
-    border-top: 1px solid var(--border);
+  /* ---- Sandboxes Secondary View ---- */
+  .sandbox-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
   }
-
-  .toggle-row {
+  @media (max-width: 820px) {
+    .sandbox-cols { grid-template-columns: 1fr; }
+  }
+  .tgl-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
     padding: 12px 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--hairline);
   }
-
-  .toggle-row strong {
-    display: block;
-    font-size: 13.5px;
-    color: var(--ink);
-  }
-  .toggle-row small {
-    display: block;
-    font-size: 11.5px;
-    margin-top: 2px;
-  }
-  .toggle-row small.live-bad { color: var(--vermilion); font-weight: 600; }
-  .toggle-row small.live-ok  { color: var(--verdigris); font-weight: 600; }
-
   .sw {
     position: relative;
-    width: 44px;
+    width: 42px;
     height: 24px;
     border-radius: 999px;
-    border: 1px solid var(--border-strong);
-    background: var(--well-deep);
+    border: 1px solid var(--hairline-strong);
+    background: var(--well-strong);
     cursor: pointer;
     flex: none;
-    transition: background-color 0.22s, border-color 0.22s;
+    transition: background-color 0.2s, border-color 0.2s;
   }
   .sw::after {
     content: "";
@@ -694,470 +1008,48 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #FFFDF9;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
-    transition: transform 0.25s var(--spring);
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: transform 0.24s var(--ease);
   }
   .sw[aria-checked="true"] {
-    background: var(--vermilion);
-    border-color: var(--vermilion);
+    background: var(--coral);
+    border-color: var(--coral);
   }
   .sw[aria-checked="true"]::after {
-    transform: translateX(20px);
-  }
-  .sw:disabled { opacity: 0.45; cursor: not-allowed; }
-
-  .preset-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
+    transform: translate3d(18px, 0, 0);
   }
 
-  /* ---- 3-Pattern Proof Cards ---- */
-  .proof-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-  }
-  @media (max-width: 1120px) {
-    .proof-grid { grid-template-columns: 1fr; }
-  }
-
-  .proof-card {
-    padding: 18px 18px 16px;
-    display: grid;
-    gap: 12px;
-    align-content: start;
-    border-top: 3px solid var(--border-strong);
-    transition: border-color 0.3s, transform 0.25s var(--spring), box-shadow 0.3s;
-  }
-  .proof-card.fail {
-    border-top-color: var(--vermilion);
-    background: linear-gradient(180deg, rgba(217, 72, 38, 0.035) 0%, var(--surface) 38%);
-  }
-  .proof-card.pass {
-    border-top-color: var(--verdigris);
-    background: linear-gradient(180deg, rgba(21, 122, 92, 0.04) 0%, var(--surface) 38%);
-  }
-
-  .badge {
-    font: 600 10.5px var(--mono);
-    padding: 3px 8px;
-    border-radius: 5px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .badge.fail {
-    background: var(--vermilion-bg);
-    color: var(--vermilion);
-    border: 1px solid var(--vermilion-bd);
-  }
-  .badge.pass {
-    background: var(--verdigris-bg);
-    color: var(--verdigris);
-    border: 1px solid var(--verdigris-bd);
-  }
-  .badge.wait {
-    background: var(--well);
-    color: var(--mute);
-    border: 1px solid var(--border);
-  }
-  .badge.amber {
-    background: var(--amber-bg);
-    color: var(--amber);
-    border: 1px solid var(--amber-bd);
-  }
-
-  .consensus-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 7px 10px;
-    background: var(--well);
-    border-radius: 8px;
-    border: 1px solid var(--border);
-  }
-
-  .ctx-dots {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .ctx-dot {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    border: 1.5px solid var(--border-strong);
-    background: var(--surface);
-    animation: popIn 0.36s var(--spring) both;
-    animation-delay: calc(var(--i, 0) * 90ms);
-  }
-  .ctx-dot.bad { background: var(--vermilion); border-color: var(--vermilion); }
-  .ctx-dot.ok  { background: var(--verdigris); border-color: var(--verdigris); }
-  @keyframes popIn { from { transform: scale(0.3); opacity: 0; } }
-
-  .proof-headline {
-    font: 600 14px/1.35 var(--mono);
-    color: var(--ink);
-    padding: 8px 10px;
-    background: var(--well);
-    border-left: 3px solid var(--ink);
-    border-radius: 0 7px 7px 0;
-  }
-  .proof-card.fail .proof-headline { border-left-color: var(--vermilion); color: #8E2710; }
-  .proof-card.pass .proof-headline { border-left-color: var(--verdigris); color: #0E5842; }
-
-  .chip-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .chip {
-    font: 500 11px var(--mono);
-    padding: 3px 7px;
-    border-radius: 5px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--ink-soft);
-  }
-
-  .reproof-box {
-    margin-top: 2px;
-    padding: 10px 11px;
-    border-radius: 8px;
-    background: var(--verdigris-bg);
-    border: 1px solid var(--verdigris-bd);
-    display: grid;
-    gap: 4px;
-  }
-  .reproof-box.still-fail {
-    background: var(--vermilion-bg);
-    border-color: var(--vermilion-bd);
-  }
-  .ev-shots {
-    margin-top: 4px;
-    padding: 8px 9px;
-    border-radius: 8px;
-    background: var(--well);
-    border: 1px solid var(--border);
-    display: grid;
-    gap: 6px;
-  }
-  .ev-shots-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 7px;
-  }
-  .ev-shot {
-    display: grid;
-    gap: 3px;
-    text-decoration: none;
-    color: var(--ink);
-  }
-  .ev-shot img {
-    width: 100%;
-    height: 86px;
-    object-fit: cover;
-    object-position: top;
-    border-radius: 5px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface);
-  }
-  .ev-shot-empty {
-    height: 86px;
-    border-radius: 5px;
-    border: 1px dashed var(--border-strong);
-    display: grid;
-    place-items: center;
-    font-size: 10.5px;
-    color: var(--faint);
-    background: var(--surface);
-  }
-  .ev-shot-cap {
-    font: 500 9.5px var(--mono);
-    color: var(--mute);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ev-disclaimer {
-    font-size: 10.5px;
-    font-style: italic;
-    color: var(--mute);
-  }
-  .reproof-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11.5px;
-    font-weight: 600;
-  }
-
-  /* ---- Human Approval Gate & Unified Diff ---- */
-  .gate-card {
-    position: relative;
-    transition: box-shadow 0.35s, border-color 0.35s, transform 0.25s;
-  }
-  .gate-card.awaiting {
-    border-color: var(--amber);
-    box-shadow: 0 0 0 3px rgba(184, 107, 20, 0.13);
-  }
-  .gate-card.flash-approved {
-    animation: tactileApprove 0.85s var(--ease-out);
-  }
-  @keyframes tactileApprove {
-    0%   { box-shadow: 0 0 0 0 rgba(21, 122, 92, 0.45); border-color: var(--verdigris); background: rgba(21, 122, 92, 0.08); }
-    100% { box-shadow: 0 1px 2px rgba(23, 22, 21, 0.03); }
-  }
-  .gate-card.flash-rejected {
-    animation: tactileReject 0.44s var(--ease-out);
-  }
-  @keyframes tactileReject {
-    0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-6px); border-color: var(--vermilion); }
-    45% { transform: translateX(6px); border-color: var(--vermilion); }
-    70% { transform: translateX(-3px); }
-  }
-
-  .gate-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 14px;
-  }
-
-  .hash-bar {
-    margin-top: 14px;
-    padding: 10px 14px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .hash-box {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 6px 11px;
-    border-radius: 7px;
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    font: 500 12px var(--mono);
-    color: var(--ink);
-    cursor: pointer;
-    max-width: 100%;
-  }
-  .hash-box:hover { border-color: var(--ink); }
-  .hash-box .hash-val {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .gate-callout {
-    margin-top: 12px;
-    padding: 10px 13px;
-    border-radius: 8px;
+  .callout {
+    padding: 11px 14px;
+    border-radius: 10px;
     font-size: 12.5px;
     display: none;
   }
-  .gate-callout.show { display: block; }
-  .gate-callout.bad {
-    background: var(--vermilion-bg);
-    border: 1px solid var(--vermilion-bd);
-    color: #8E2710;
-  }
-  .gate-callout.ok {
-    background: var(--verdigris-bg);
-    border: 1px solid var(--verdigris-bd);
-    color: #0E5842;
-  }
+  .callout.show { display: block; }
+  .callout.coral { background: var(--coral-bg); border: 1px solid var(--coral-bd); color: #8A2611; }
+  .callout.verdigris { background: var(--verdigris-bg); border: 1px solid var(--verdigris-bd); color: #0C523D; }
 
-  .drawer {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows 0.4s var(--ease-out);
-  }
-  .drawer.open { grid-template-rows: 1fr; }
-  .drawer > div { overflow: hidden; }
-
-  .diff-view {
-    margin-top: 14px;
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    background: #FAF7F0;
-    max-height: 360px;
-    overflow: auto;
-    font: 400 12px/1.65 var(--mono);
-  }
-  .diff-empty {
-    padding: 18px;
-    color: var(--mute);
-    text-align: center;
-    font-family: var(--sans);
-  }
-  .dline {
-    display: grid;
-    grid-template-columns: 42px 1fr;
-    padding: 0 12px 0 0;
-    white-space: pre;
-    min-width: max-content;
-  }
-  .dnum {
-    user-select: none;
-    text-align: right;
-    padding-right: 10px;
-    color: var(--faint);
-    border-right: 1px solid var(--border);
-    margin-right: 10px;
-  }
-  .dline.fh { background: var(--well); color: var(--ink); font-weight: 600; }
-  .dline.hk { background: rgba(184, 107, 20, 0.09); color: var(--amber); }
-  .dline.ad { background: rgba(21, 122, 92, 0.11); color: #0D5640; }
-  .dline.rm { background: rgba(217, 72, 38, 0.11); color: #962910; }
-  .dline.cx { color: var(--ink-soft); }
-
-  .gate-actions {
-    margin-top: 14px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .link-btn {
-    background: none;
-    border: 0;
-    padding: 0;
-    font: 600 13px var(--sans);
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  /* ---- Hash-Chained Receipt Ledger ---- */
-  .chain-track {
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 14px 2px 6px;
-  }
-
-  .rcpt-card {
-    flex: none;
-    width: 274px;
-    background: var(--well);
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    padding: 13px 14px;
-    display: grid;
-    gap: 6px;
-    transition: border-color 0.2s, transform 0.2s;
-  }
-  .rcpt-card:hover {
-    border-color: var(--ink);
-    transform: translateY(-2px);
-  }
-  .rcpt-card.genesis {
-    width: 185px;
-    background: var(--surface);
-    border-style: dashed;
-    align-content: center;
-  }
-  .rcpt-card.bad {
-    border-color: var(--vermilion);
-    background: var(--vermilion-bg);
-    animation: tactileReject 0.46s var(--ease-out);
-  }
-  .rcpt-card.unlinked {
-    border-color: var(--amber);
-    border-style: dashed;
-    background: var(--amber-bg);
-  }
-  .hash-compare {
-    margin-top: 4px;
-    padding: 6px 8px;
-    border-radius: 6px;
-    background: var(--surface);
-    border: 1px solid var(--vermilion-bd);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    font: 500 10px/1.35 var(--mono);
-  }
-  .hash-compare b {
-    display: block;
-    font-size: 9.5px;
-    text-transform: uppercase;
-    color: var(--mute);
-  }
-
-  .rcpt-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    font: 400 11px var(--mono);
-    color: var(--mute);
-  }
-  .rcpt-row code { color: var(--ink); font-weight: 500; }
-  .rcpt-row code.digest { color: var(--verdigris); font-weight: 600; }
-
-  .chain-arrow {
-    align-self: center;
-    font: 600 16px var(--mono);
-    color: var(--mute);
-    flex: none;
-  }
-
-  .verify-readout {
-    margin-top: 12px;
-    padding: 11px 14px;
-    font-size: 12px;
-    display: none;
-  }
-  .verify-readout.show { display: block; }
-
-  /* ---- Toast & Spinner ---- */
   .toast {
     position: fixed;
     right: 22px;
     bottom: 22px;
-    z-index: 50;
-    max-width: min(440px, 92vw);
+    z-index: 60;
+    max-width: min(420px, 92vw);
     padding: 12px 16px;
-    border-radius: 10px;
+    border-radius: 11px;
     background: var(--ink);
-    color: #FFFDF9;
-    border: 1px solid var(--border-strong);
-    box-shadow: 0 14px 32px -10px rgba(23, 22, 21, 0.45);
+    color: #FFFFFF;
     font-size: 13px;
+    box-shadow: 0 16px 34px -12px rgba(21, 21, 20, 0.42);
     opacity: 0;
-    transform: translateY(14px);
+    transform: translate3d(0, 12px, 0);
     pointer-events: none;
-    transition: opacity 0.25s, transform 0.25s var(--spring);
+    transition: opacity 0.24s var(--ease), transform 0.24s var(--ease);
   }
-  .toast.show { opacity: 1; transform: translateY(0); }
-  .toast.bad { background: #8E2710; border-color: var(--vermilion); }
-  .toast.ok  { background: #0E5842; border-color: var(--verdigris); }
-
-  .spin {
-    width: 13px;
-    height: 13px;
-    border-radius: 50%;
-    border: 2px solid rgba(255, 253, 249, 0.35);
-    border-top-color: currentColor;
-    animation: rot 0.7s linear infinite;
-    display: inline-block;
-  }
-  @keyframes rot { to { transform: rotate(360deg); } }
+  .toast.show { opacity: 1; transform: translate3d(0, 0, 0); }
+  .toast.coral { background: #8F2812; }
+  .toast.verdigris { background: #0E5B43; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -1165,178 +1057,425 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
     }
-    .ribbon-track { animation: none !important; }
-    .ribbon-stage { transform: none !important; }
   }
 </style>
 </head>
 <body>
-<div class="page">
-  <!-- 1. Editorial Masthead -->
-  <header class="card masthead enter" style="--d:0">
+<div class="atmosphere" aria-hidden="true"></div>
+
+<div class="shell">
+  <!-- Top Floating Navigation Bar -->
+  <header class="topbar">
     <div class="brand">
-      <div class="seal-mark" aria-hidden="true">
+      <div class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24">
           <path d="M12 2.75l7.5 2.8v6.1c0 4.85-3.15 8.35-7.5 9.6-4.35-1.25-7.5-4.75-7.5-9.6v-6.1L12 2.75z" />
-          <path d="M8.5 12.2l2.3 2.3 4.8-5" />
+          <path d="M8.6 12.2l2.3 2.3 4.7-5" />
         </svg>
       </div>
       <div>
-        <div class="eyebrow">Regulatory Forensics Dossier &middot; Edition v3.0</div>
-        <h1>DarkPattern Sentinel</h1>
-        <p class="tagline">&ldquo;Gemini plans, code proves, human approves, the same script re-proves.&rdquo;</p>
+        <div class="brand-title">DarkPattern Sentinel</div>
+        <div class="brand-sub">CCPA 2023 E-Commerce Compliance &amp; Proof Studio</div>
       </div>
     </div>
-    <div class="meta-Cluster">
-      <span class="pill offline" id="engine-pill"><i class="dot"></i><span>Connecting&hellip;</span></span>
-      <span class="pill" id="planner-pill">Planner: standby</span>
-      <a class="pill" id="link-cart" href="http://127.0.0.1:8000/cart" target="_blank" rel="noopener">Store A /cart &nearr;</a>
-      <a class="pill" id="link-checkout" href="http://127.0.0.1:8000/checkout" target="_blank" rel="noopener">Checkout &nearr;</a>
-      <a class="pill" id="link-admin" href="http://127.0.0.1:8000/admin" target="_blank" rel="noopener">Store Admin &nearr;</a>
+
+    <nav class="pill-nav" role="tablist" aria-label="Workspace sections" id="main-tabs">
+      <div class="pill-glider" id="pill-glider" aria-hidden="true"></div>
+      <button type="button" class="pill-tab" role="tab" aria-selected="true" data-view="wizard" id="tab-wizard">
+        Audit Wizard
+      </button>
+      <button type="button" class="pill-tab" role="tab" aria-selected="false" data-view="sandboxes" id="tab-sandboxes">
+        Sample Sandboxes
+      </button>
+      <button type="button" class="pill-tab" role="tab" aria-selected="false" data-view="forensics" id="tab-forensics">
+        Forensics Drawer <span class="pill-count" id="nav-rcpt-count">0</span>
+      </button>
+    </nav>
+
+    <div class="status-cluster">
+      <span class="status-pill offline" id="engine-status-pill"><i class="dot"></i><span>Connecting&hellip;</span></span>
+      <span class="status-pill" id="planner-status-pill" title="Checking planner status&hellip;">Planner: &mdash;</span>
     </div>
   </header>
 
-  <!-- 2. 6-State Pipeline + Tilted 3D Evidence Ribbon -->
-  <section class="card stage-shell enter" style="--d:1" aria-label="Audit Pipeline and Live Forensic Ribbon">
-    <div class="stage-top">
-      <div>
-        <div class="eyebrow">Deterministic 6-State Execution Pipeline</div>
-        <p class="sub" id="run-meta">State locked to strict forward transitions &middot; 1 Chromium browser &times; 3 isolated contexts</p>
-      </div>
-      <span class="mono" style="font-size:12px;color:var(--mute)" id="run-id-badge">run: &mdash;</span>
-    </div>
-
-    <div class="stepper" id="stepper">
-      <div class="rail"><div class="rail-fill" id="rail-fill"></div></div>
-    </div>
-
-    <div class="ribbon-viewport" id="ribbon-viewport">
-      <div class="ribbon-bar">
-        <span class="eyebrow">Live DOM &amp; Cryptographic Evidence Stream (3D Perspective Arc)</span>
-        <button type="button" class="btn btn-mini" id="toggle-ribbon">Pause stream</button>
-      </div>
-      <div class="ribbon-stage">
-        <div class="ribbon-track" id="ribbon-track"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3. Primary Actions & Animated Counters -->
-  <section class="card ledger-bar enter" style="--d:2">
-    <div class="btn-group">
-      <button type="button" class="btn btn-primary" id="btn-audit">Run Forensic Audit</button>
-      <button type="button" class="btn btn-mini" id="target-store-a" aria-pressed="true" style="font-weight:700;border-color:var(--ink)">Store A (:8000)</button>
-      <button type="button" class="btn btn-mini" id="target-store-b" aria-pressed="false" title="Store B (:8002) uses distinct DOM selectors so scripted fallback fails and Gemini is load-bearing">Store B (:8002)</button>
-      <button type="button" class="btn" id="btn-reset">Reset Engine</button>
-    </div>
-    <div class="hint-text" id="stage-hint">Ready. Launch an audit to inspect Store A across 3 fresh Chromium contexts.</div>
-    <div class="metrics">
-      <div class="metric" id="m-fail-wrap"><b id="m-failing">0</b><span>Failing patterns</span></div>
-      <div class="metric"><b id="m-lines">0</b><span>Diff lines</span></div>
-      <div class="metric good"><b id="m-receipts">0</b><span>Chained receipts</span></div>
-      <div class="metric" id="m-reject-wrap"><b id="m-rejects">0</b><span>403 rejections</span></div>
-    </div>
-  </section>
-
-  <!-- 4. Judge's Challenge Toggles + 3-Pattern Proof Matrix -->
-  <div class="main-grid enter" style="--d:3">
-    <section class="card panel">
-      <div class="panel-head">
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: 4-STEP COMPLIANCE AUDIT WIZARD                                -->
+  <!-- ===================================================================== -->
+  <main class="view-pane active" id="view-wizard" role="tabpanel" aria-labelledby="tab-wizard">
+    <!-- Horizontal 4-Step Progress Rail -->
+    <section class="card rail-card" style="margin-bottom:18px" aria-label="Compliance audit progress">
+      <div class="rail-header">
         <div>
-          <div class="eyebrow">Live Target Controls</div>
-          <h2>Judge&rsquo;s Challenge</h2>
+          <span class="eyebrow">CCPA 2023 Readiness Workflow</span>
+          <span class="mono" style="font-size:11.5px;color:var(--mute);margin-left:10px" id="active-run-tag">Ready for scan</span>
         </div>
-        <span class="badge wait" id="store-badge">STORE A</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button type="button" class="btn btn-sm" id="btn-return-live" style="display:none">Return to active step &rarr;</button>
+          <button type="button" class="btn btn-sm" id="btn-header-reset" style="display:none">New Scan</button>
+        </div>
       </div>
-      <p class="sub">Toggle server-side dark patterns on Store A (`:8000`) in real time before running an audit.</p>
 
-      <div class="toggle-list" id="toggles-list"></div>
-
-      <div class="preset-row">
-        <button type="button" class="btn btn-mini" id="preset-all-on">Enable all 3</button>
-        <button type="button" class="btn btn-mini" id="preset-all-off">Clean store</button>
+      <div class="wizard-rail" id="wizard-rail">
+        <div class="rail-line"><div class="rail-line-fill" id="rail-line-fill"></div></div>
+        <button type="button" class="rail-step current reachable" data-step="1">
+          <span class="rail-node"><span>01</span><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg></span>
+          <span class="rail-title">01 Target</span>
+        </button>
+        <button type="button" class="rail-step" data-step="2">
+          <span class="rail-node"><span>02</span><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg></span>
+          <span class="rail-title">02 Live Scan</span>
+        </button>
+        <button type="button" class="rail-step" data-step="3">
+          <span class="rail-node"><span>03</span><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg></span>
+          <span class="rail-title">03 Evidence &amp; Approval</span>
+        </button>
+        <button type="button" class="rail-step" data-step="4">
+          <span class="rail-node"><span>04</span><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg></span>
+          <span class="rail-title">04 Re-Proof &amp; Seal</span>
+        </button>
       </div>
-      <p class="sub" style="margin-top:10px" id="store-status-note">Checking Store A connection&hellip;</p>
     </section>
 
-    <section class="proof-grid" id="proof-grid" aria-label="Three-Pattern Deterministic Proof Cards"></section>
-  </div>
+    <!-- STEP 1: CONFIGURE TARGET -->
+    <section class="step-pane active" id="step-1" aria-label="Step 1 Configure Target">
+      <div class="card stage-card">
+        <div class="eyebrow">Step 01 &middot; Target &amp; Scope</div>
+        <h1 style="margin-top:4px">Verify checkout flows against dark patterns</h1>
+        <p class="sub">
+          Inspect live checkout journeys across 3 isolated Chromium sessions mapped to India&rsquo;s
+          <strong>Guidelines for Prevention and Regulation of Dark Patterns, 2023 (CCPA)</strong>.
+        </p>
 
-  <!-- 5. Human Approval Gate & Allowlisted Unified Diff -->
-  <section class="card panel gate-card enter" id="gate-card" style="--d:4">
-    <div class="gate-header">
-      <div>
-        <div class="eyebrow">Cryptographic Human-in-the-Loop Gate</div>
-        <h2>Allowlisted Sandbox Patch &amp; SHA-256 Approval</h2>
-        <p class="sub" id="gate-summary">No sandbox patch staged yet. Run an audit to generate a minimal unified diff.</p>
-      </div>
-      <div class="meta-Cluster">
-        <span class="badge wait" id="patch-source-badge">Draft: &mdash;</span>
-        <span class="badge wait" id="preflight-badge">Preflight: standby</span>
-        <span class="badge amber" id="allowlist-badge" title="templates/cart.html, templates/checkout.html, static/store.js">3 Allowlisted Files</span>
-        <span class="badge wait" id="gate-state-badge">STANDBY</span>
-      </div>
-    </div>
+        <div style="margin-top:20px">
+          <div class="eyebrow">Select Checkout Source</div>
+          <div class="source-grid" role="radiogroup" aria-label="Checkout target source">
+            <button type="button" class="src-opt" role="radio" aria-checked="true" data-source="A">
+              <div class="src-opt-top">
+                <strong>Sample Store A</strong>
+                <span class="badge verdigris">:8000 Sandbox</span>
+              </div>
+              <p>Aether Audio two-step cart &rarr; checkout flow with deterministic DOM &amp; patch sandbox.</p>
+            </button>
 
-    <div class="well hash-bar">
-      <div>
-        <span class="eyebrow" style="display:block;margin-bottom:3px">Proposed Unified Diff Digest (`diff_hash`)</span>
-        <div class="hash-box" id="copy-hash-btn" role="button" tabindex="0" title="Click to copy full 64-hex SHA-256">
-          <strong>SHA-256</strong>
-          <span class="hash-val" id="diff-hash-text">awaiting proposal&hellip;</span>
+            <button type="button" class="src-opt" role="radio" aria-checked="false" data-source="B">
+              <div class="src-opt-top">
+                <strong>Sample Store B</strong>
+                <span class="badge slate">:8002 Gemini DOM</span>
+              </div>
+              <p>Boreal Studio reversed checkout layout (`#sb-*` selectors) requiring live Gemini discovery.</p>
+            </button>
+
+            <button type="button" class="src-opt" role="radio" aria-checked="false" data-source="SNIPPET">
+              <div class="src-opt-top">
+                <strong>Paste HTML Snippet</strong>
+                <span class="badge ochre">Static Preview</span>
+              </div>
+              <p>Advisory markup check when staging URLs are behind VPN/auth (non-sealed static preview).</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Paste HTML Snippet Fallback Box -->
+        <div class="well snippet-box" id="snippet-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <span class="badge ochre">Static / Snippet Preview &mdash; Advisory Only (No 3&times; Live Sandbox Seal)</span>
+            <button type="button" class="btn btn-sm" id="btn-load-sample-snippet">Load sample checkout HTML</button>
+          </div>
+          <textarea class="snippet-textarea" id="snippet-input" placeholder="Paste <form> or cart/checkout HTML markup here to preview CCPA 2023 risk markers..."></textarea>
+          <div id="snippet-results"></div>
+        </div>
+
+        <div style="margin-top:22px">
+          <div class="eyebrow">CCPA 2023 Pattern Focus</div>
+          <div class="chip-row">
+            <button type="button" class="focus-chip" aria-pressed="true" data-pattern="basket_sneaking">
+              <div>
+                <strong>Basket Sneaking</strong>
+                <span>Annexure I, Clause 2 &middot; Pre-ticked add-ons</span>
+              </div>
+              <i class="chip-check" aria-hidden="true">&#10003;</i>
+            </button>
+            <button type="button" class="focus-chip" aria-pressed="true" data-pattern="drip_pricing">
+              <div>
+                <strong>Drip Pricing</strong>
+                <span>Annexure I, Clause 3 &middot; Checkout-only surcharges</span>
+              </div>
+              <i class="chip-check" aria-hidden="true">&#10003;</i>
+            </button>
+            <button type="button" class="focus-chip" aria-pressed="true" data-pattern="false_urgency">
+              <div>
+                <strong>False Urgency</strong>
+                <span>Annexure I, Clause 1 &middot; Reload-resetting timers</span>
+              </div>
+              <i class="chip-check" aria-hidden="true">&#10003;</i>
+            </button>
+          </div>
+        </div>
+
+        <div class="cta-footer">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="status-pill" id="step1-planner-pill">Planner: checking&hellip;</span>
+            <button type="button" class="btn btn-sm" id="btn-open-sandboxes">Configure sample sandboxes</button>
+          </div>
+          <button type="button" class="btn btn-ink" id="btn-start-audit">
+            Run Compliance Audit &rarr;
+          </button>
         </div>
       </div>
-      <div class="btn-group">
-        <button type="button" class="link-btn" id="toggle-diff-btn">Show unified diff</button>
+    </section>
+
+    <!-- STEP 2: LIVE SCAN (PROGRESSIVE LOW-LATENCY RAIL) -->
+    <section class="step-pane" id="step-2" aria-label="Step 2 Live Scan">
+      <div class="card stage-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div>
+            <div class="eyebrow">Step 02 &middot; Deterministic Browser Execution</div>
+            <h2 style="margin-top:4px" id="scan-heading">Scanning checkout across 3 fresh browser contexts&hellip;</h2>
+            <p class="sub" id="scan-subtitle">Zero LLM judging in verdict loop: selectors are planned first, then proven in 3 isolated Chromium sessions.</p>
+          </div>
+          <span class="badge slate mono" id="scan-elapsed-pill">0 ms</span>
+        </div>
+
+        <div class="scan-list" id="scan-milestones">
+          <div class="scan-row" data-ms-row="0">
+            <div class="scan-left">
+              <span class="scan-bullet" data-ms-icon="0">1</span>
+              <div>
+                <strong>Connect Target Sandbox</strong>
+                <div class="sub" style="margin:1px 0 0;font-size:12px" id="ms-desc-0">Verifying `/cart` and `/checkout` availability with `no-store` headers</div>
+              </div>
+            </div>
+            <span class="mono" style="font-size:12px;color:var(--mute)" id="ms-time-0">&mdash;</span>
+          </div>
+
+          <div class="scan-row" data-ms-row="1">
+            <div class="scan-left">
+              <span class="scan-bullet" data-ms-icon="1">2</span>
+              <div>
+                <strong>Plan &amp; Validate Live Selectors</strong>
+                <div class="sub" style="margin:1px 0 0;font-size:12px" id="ms-desc-1">Inspecting DOM + screenshot and checking `page.locator(sel).count() &gt; 0`</div>
+              </div>
+            </div>
+            <span class="mono" style="font-size:12px;color:var(--mute)" id="ms-time-1">&mdash;</span>
+          </div>
+
+          <div class="scan-row" data-ms-row="2">
+            <div class="scan-left">
+              <span class="scan-bullet" data-ms-icon="2">3</span>
+              <div>
+                <strong>3&times; Isolated Browser Proof</strong>
+                <div class="sub" style="margin:1px 0 0;font-size:12px" id="ms-desc-2">Running cart, reload-timer, and checkout delta assertions across 3 fresh contexts</div>
+              </div>
+            </div>
+            <span class="mono" style="font-size:12px;color:var(--mute)" id="ms-time-2">&mdash;</span>
+          </div>
+
+          <div class="scan-row" data-ms-row="3">
+            <div class="scan-left">
+              <span class="scan-bullet" data-ms-icon="3">4</span>
+              <div>
+                <strong>Draft Allowlisted Fix &amp; 3&times; Preflight</strong>
+                <div class="sub" style="margin:1px 0 0;font-size:12px" id="ms-desc-3">Validating unified diff against 3-file allowlist and pre-proving in throwaway sandbox</div>
+              </div>
+            </div>
+            <span class="mono" style="font-size:12px;color:var(--mute)" id="ms-time-3">&mdash;</span>
+          </div>
+        </div>
+
+        <div class="callout" id="scan-clean-banner" style="margin-top:16px"></div>
       </div>
-    </div>
+    </section>
 
-    <div class="gate-callout" id="gate-callout"></div>
-
-    <div class="drawer" id="diff-drawer">
-      <div>
-        <div class="diff-view" id="diff-view">
-          <div class="diff-empty">Unified diff will appear here once dark patterns are proven (3/3 agreement).</div>
+    <!-- STEP 3: EVIDENCE & HUMAN APPROVAL GATE -->
+    <section class="step-pane" id="step-3" aria-label="Step 3 Evidence and Human Approval">
+      <div class="pause-banner">
+        <div>
+          <div class="eyebrow" style="color:var(--ochre)">Step 03 &middot; Hard Human-in-the-Loop Pause</div>
+          <div style="font-weight:600;font-size:14.5px;margin-top:3px">
+            Review deterministic DOM evidence before authorizing the sandbox remediation patch.
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="badge neutral" id="s3-drafter-badge">Draft: &mdash;</span>
+          <span class="badge verdigris" id="s3-preflight-badge">Preflight 3/3 PASS</span>
         </div>
       </div>
-    </div>
 
-    <div class="gate-actions">
-      <div class="btn-group">
-        <button type="button" class="btn btn-vermilion-ghost" id="btn-wrong-hash" disabled title="Sends a tampered 64-hex SHA-256 to prove the backend enforces 403 HashMismatchError">
-          Test Wrong Hash (403)
-        </button>
+      <div class="findings-grid" id="s3-findings-grid"></div>
+
+      <!-- Primary Approval Gate Card -->
+      <div class="card stage-card" style="padding:22px 26px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px">
+          <div>
+            <h3>Authorize Remediation &amp; Re-Verification</h3>
+            <p class="sub" id="s3-proposal-meta">Approving commits the exact 64-character SHA-256 diff digest and triggers an identical 3&times; Playwright re-proof.</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="btn" id="btn-reject-proposal">Reject Proposal</button>
+            <button type="button" class="btn btn-approve" id="btn-approve-fix">
+              Approve Fix &amp; Re-Prove (3&times;)
+            </button>
+          </div>
+        </div>
+        <div class="callout" id="s3-gate-callout" style="margin-top:14px"></div>
       </div>
-      <div class="btn-group">
-        <button type="button" class="btn btn-verdigris" id="btn-approve" disabled>
-          Approve SHA-256 &amp; Apply Patch
-        </button>
+
+      <!-- Tucked Forensics Drawer (Collapsed by default) -->
+      <details class="tucked-drawer" id="s3-forensics-drawer">
+        <summary>
+          <span>Forensics Drawer &mdash; Unified Diff, SHA-256 Digest &amp; 403 Gate Verification</span>
+          <span class="mono" style="font-size:11.5px;color:var(--mute)">Expand &darr;</span>
+        </summary>
+        <div class="drawer-body">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+            <div>
+              <span class="eyebrow" style="display:block;margin-bottom:4px">SHA-256 Unified Diff Digest (`diff_hash`)</span>
+              <code id="s3-diff-hash" style="font-size:12px;word-break:break-all">&mdash;</code>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm" id="btn-copy-diff-hash">Copy SHA-256</button>
+              <button type="button" class="btn btn-sm btn-danger-soft" id="btn-test-wrong-hash">
+                Test Wrong Hash (403)
+              </button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap" id="s3-allowlist-pills"></div>
+          <div class="diff-viewer" id="s3-diff-viewer"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- STEP 4: 3x RE-PROOF & SEALED RECEIPT -->
+    <section class="step-pane" id="step-4" aria-label="Step 4 Re-Proof and Sealed Receipt">
+      <div class="card seal-hero">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px">
+          <div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+              <span class="badge verdigris">Sealed &amp; Verified</span>
+              <span class="badge verdigris" id="s4-remaining-badge">0/3 Remaining Issues</span>
+              <span class="badge slate" id="s4-chain-pill">Chain Verified</span>
+            </div>
+            <h2>3&times; Re-Proof Passed &amp; Committed to Ledger</h2>
+            <p class="sub">
+              The exact same selector test plan re-ran across 3 fresh Chromium contexts against the patched sandbox with 0 dark patterns remaining.
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm" id="btn-copy-summary">Copy Summary</button>
+            <button type="button" class="btn btn-sm" id="btn-export-json">Export Receipt JSON</button>
+            <button type="button" class="btn btn-ink btn-sm" id="btn-new-audit">Start New Audit</button>
+          </div>
+        </div>
+
+        <div class="cert-grid" id="s4-cert-grid"></div>
+      </div>
+
+      <!-- Post-Remediation 3-Card Proof Summary -->
+      <div class="findings-grid" id="s4-reproof-grid"></div>
+
+      <!-- Tamper Simulation Drawer (Collapsed by default) -->
+      <details class="tucked-drawer" id="s4-tamper-drawer">
+        <summary>
+          <span>Tamper Simulation Drawer &mdash; Verify Append-Only Hash Chain Integrity</span>
+          <span class="mono" style="font-size:11.5px;color:var(--mute)">Expand &darr;</span>
+        </summary>
+        <div class="drawer-body">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+            <p class="sub" style="margin:0">
+              Clones `receipts.jsonl` to a temporary file, mutates a single field, and runs `verify_chain` without touching the live ledger.
+            </p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm btn-danger-soft" id="btn-simulate-tamper">Simulate Tamper</button>
+              <button type="button" class="btn btn-sm" id="btn-restore-tamper" style="display:none">Restore View</button>
+            </div>
+          </div>
+          <div class="callout" id="s4-tamper-callout"></div>
+          <div class="chain-scroll" id="s4-chain-scroll"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: SAMPLE SANDBOXES (SECONDARY CLEAN TOGGLES VIEW)               -->
+  <!-- ===================================================================== -->
+  <section class="view-pane" id="view-sandboxes" role="tabpanel" aria-labelledby="tab-sandboxes">
+    <div class="card stage-card">
+      <div class="eyebrow">Isolated Checkout Environments</div>
+      <h2 style="margin-top:4px">Sample Sandboxes</h2>
+      <p class="sub">
+        Flip dark-pattern states on Sample Store A (`:8000`) or Sample Store B (`:8002`) to test active (`3/3`) vs. compliant (`0/3`) checkout baselines.
+      </p>
+
+      <div class="sandbox-cols" style="margin-top:20px">
+        <!-- Store A Card -->
+        <div class="well" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div>
+              <strong>Sample Store A (`:8000`)</strong>
+              <div class="sub" style="font-size:12px;margin-top:2px">Aether Audio &middot; Standard Checkout DOM</div>
+            </div>
+            <span class="badge neutral" id="sbx-a-status">Checking&hellip;</span>
+          </div>
+          <div id="sbx-a-toggles" style="margin-top:12px;border-top:1px solid var(--hairline)"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px">
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn btn-sm" data-preset-store="A" data-preset-on="true">Set Active (3/3)</button>
+              <button type="button" class="btn btn-sm" data-preset-store="A" data-preset-on="false">Set Clean (0/3)</button>
+            </div>
+            <div style="display:flex;gap:8px;font-size:12px">
+              <a id="sbx-a-cart" href="http://127.0.0.1:8000/cart" target="_blank" rel="noopener" style="color:var(--ink)">/cart &nearr;</a>
+              <a id="sbx-a-checkout" href="http://127.0.0.1:8000/checkout" target="_blank" rel="noopener" style="color:var(--ink)">/checkout &nearr;</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Store B Card -->
+        <div class="well" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div>
+              <strong>Sample Store B (`:8002`)</strong>
+              <div class="sub" style="font-size:12px;margin-top:2px">Boreal Studio &middot; Reversed `#sb-*` DOM</div>
+            </div>
+            <span class="badge neutral" id="sbx-b-status">Checking&hellip;</span>
+          </div>
+          <div id="sbx-b-toggles" style="margin-top:12px;border-top:1px solid var(--hairline)"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px">
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn btn-sm" data-preset-store="B" data-preset-on="true">Set Active (3/3)</button>
+              <button type="button" class="btn btn-sm" data-preset-store="B" data-preset-on="false">Set Clean (0/3)</button>
+            </div>
+            <div style="display:flex;gap:8px;font-size:12px">
+              <a id="sbx-b-cart" href="http://127.0.0.1:8002/cart" target="_blank" rel="noopener" style="color:var(--ink)">/cart &nearr;</a>
+              <a id="sbx-b-checkout" href="http://127.0.0.1:8002/checkout" target="_blank" rel="noopener" style="color:var(--ink)">/checkout &nearr;</a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 6. Tamper-Evident Hash-Chained Receipt Ledger -->
-  <section class="card panel enter" style="--d:5">
-    <div class="gate-header">
-      <div>
-        <div class="eyebrow">Append-Only Cryptographic Audit Trail</div>
-        <h2>Tamper-Evident Receipt Ledger</h2>
-        <p class="sub">Each receipt hashes `prev_sha256`, `plan_hash`, `diff_hash`, `before_proof_hash`, and `after_proof_hash`.</p>
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: FORENSICS DRAWER / FULL LEDGER                                -->
+  <!-- ===================================================================== -->
+  <section class="view-pane" id="view-forensics" role="tabpanel" aria-labelledby="tab-forensics">
+    <div class="card stage-card" style="display:grid;gap:18px">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div>
+          <div class="eyebrow">Cryptographic Audit Ledger</div>
+          <h2 style="margin-top:4px">Hash-Chained Receipts &amp; Tamper Forensics</h2>
+          <p class="sub">Every sealed audit commits `prev_sha256`, `plan_hash`, `diff_hash`, `before_proof_hash`, and `after_proof_hash`.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm" id="btn-verify-latest-forensics">Verify Latest (`/verify-receipt`)</button>
+          <button type="button" class="btn btn-sm btn-danger-soft" id="btn-tamper-forensics">Simulate Tamper</button>
+          <button type="button" class="btn btn-sm" id="btn-restore-forensics" style="display:none">Restore View</button>
+        </div>
       </div>
-      <div class="meta-Cluster">
-        <span class="badge pass" id="chain-badge">Chain Verified</span>
-        <button type="button" class="btn btn-mini" id="btn-restore-tamper" style="display:none">Restore view</button>
-        <button type="button" class="btn btn-mini" id="btn-verify-latest">Verify latest receipt</button>
-        <button type="button" class="link-btn" id="toggle-chain-btn">Hide ledger</button>
-      </div>
-    </div>
 
-    <div class="well verify-readout mono" id="verify-readout"></div>
-
-    <div class="drawer open" id="chain-drawer">
-      <div>
-        <div class="chain-track" id="chain-track"></div>
-      </div>
+      <div class="callout mono" id="forensics-readout"></div>
+      <div class="chain-scroll" id="forensics-chain-scroll"></div>
     </div>
   </section>
 </div>
@@ -1347,65 +1486,66 @@
 (function () {
   "use strict";
 
-  var $ = function (sel) { return document.querySelector(sel); };
-  var STEPS = [
-    ["IDLE", "Idle"],
-    ["EXPLORING", "Exploring"],
-    ["PROVING", "Proving (3x)"],
-    ["AWAITING_APPROVAL", "Awaiting Approval"],
-    ["RE_PROVING", "Re-Proving (3x)"],
-    ["DONE", "Done & Sealed"]
-  ];
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
   var PATTERNS = [
     {
       key: "basket_sneaking",
       title: "Basket Sneaking",
-      desc: "Pre-selected paid protection plan injected into cart",
-      rule: "checkbox_checked && addon_price > 0"
+      clause: "CCPA 2023 Annexure I, Clause 2",
+      framing: "Evidence of pattern · Pre-selected paid add-on included without explicit affirmative action",
+      page: "cart",
+      selField: "addon_checkbox"
     },
     {
       key: "drip_pricing",
       title: "Drip Pricing",
-      desc: "Mandatory handling fee revealed only at final checkout",
-      rule: "checkout_total > cart_total"
+      clause: "CCPA 2023 Annexure I, Clause 3",
+      framing: "Evidence of pattern · Mandatory handling/platform surcharge disclosed only at final checkout",
+      page: "checkout",
+      selField: "checkout_total"
     },
     {
       key: "false_urgency",
       title: "False Urgency",
-      desc: "Countdown timer resets back to 05:00 on page reload",
-      rule: "after_reload >= initial_or_previous"
+      clause: "CCPA 2023 Annexure I, Clause 1",
+      framing: "Evidence of pattern · Countdown reservation timer resets to initial duration upon reload",
+      page: "cart",
+      selField: "urgency_timer"
     }
   ];
-
-  var HINTS = {
-    IDLE: "Ready. Gemini inspects live Store A selectors; Playwright proves every claim across 3 fresh contexts.",
-    EXPLORING: "Capturing Store A DOM & screenshot and validating every CSS selector against the live page\u2026",
-    PROVING: "Executing deterministic checks across 3 isolated Chromium contexts (requiring 3/3 unanimity)\u2026",
-    AWAITING_APPROVAL: "Human Gate active: inspect the unified diff, test a wrong hash (403), or approve the exact SHA-256.",
-    RE_PROVING: "Applying allowlisted patch inside isolated sandbox and re-running the identical 3x Playwright script\u2026",
-    DONE: "Remediation re-proven (PASS) and committed to the hash-chained receipt ledger. Reset to run another challenge."
-  };
 
   var S = {
     state: "IDLE",
     _offline: true,
     allowlist: ["templates/cart.html", "templates/checkout.html", "static/store.js"],
     rejection_count: 0,
+    stage_timings_ms: {},
     chain: { valid: true, count: 0, head: "0".repeat(64), errors: [] },
     receipts: []
   };
-  var toggles = null;
-  var storeReachable = false;
-  var selectedStore = "A";
-  var tamperOverlay = null;
-  var busy = false;
-  var ribbonPaused = false;
-  var cacheSig = {};
 
-  function esc(val) {
-    return String(val == null ? "" : val).replace(/[&<>"]/g, function (ch) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch];
+  var selftestDiag = null;
+  var activeView = "wizard";
+  var selectedSource = "A"; // "A" | "B" | "SNIPPET"
+  var focusPatterns = { basket_sneaking: true, drip_pricing: true, false_urgency: true };
+
+  var currentWizardStep = 1;
+  var manualStepOverride = null; // lets user inspect earlier completed step
+  var scanInFlight = false;
+  var scanStartPerf = 0;
+  var scanRafId = 0;
+  var cleanScanSummary = null;
+
+  var sandboxToggles = { A: null, B: null };
+  var sandboxUp = { A: false, B: false };
+  var tamperOverlay = null;
+  var actionBusy = false;
+
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
 
@@ -1414,874 +1554,806 @@
     return h.slice(0, 10) + "\u2026" + h.slice(-8);
   }
 
-  function changed(slot, obj) {
-    var next = JSON.stringify(obj);
-    if (cacheSig[slot] === next) return false;
-    cacheSig[slot] = next;
-    return true;
-  }
-
-  function showToast(msg, tone) {
+  function toast(msg, tone) {
     var el = $("#toast");
     el.textContent = msg;
     el.className = "toast show" + (tone ? " " + tone : "");
-    clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(function () {
-      el.classList.remove("show");
-    }, 4800);
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove("show"); }, 4600);
   }
 
-  function animateCounter(el, targetValue) {
-    var to = Number(targetValue) || 0;
-    var from = Number(el.dataset.val || 0);
-    if (from === to && el.textContent !== "") return;
-    el.dataset.val = String(to);
-    var start = performance.now();
-    var duration = 520;
-    function tick(now) {
-      var p = Math.min(1, (now - start) / duration);
-      var eased = 1 - Math.pow(1 - p, 3);
-      el.textContent = String(Math.round(from + (to - from) * eased));
-      if (p < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }
-
-  function apiFetch(path, options) {
-    return fetch(path, options).then(function (resp) {
-      return resp.json().catch(function () { return {}; }).then(function (body) {
-        if (!resp.ok) {
-          var err = new Error(typeof body.detail === "string" ? body.detail : ("HTTP " + resp.status));
-          err.status = resp.status;
+  function apiFetch(path, opts) {
+    return fetch(path, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) {
+          var err = new Error(typeof j.detail === "string" ? j.detail : ("HTTP " + r.status));
+          err.status = r.status;
+          err.body = j;
           throw err;
         }
-        return body;
+        return j;
       });
     });
   }
 
-  function apiPost(path, payload) {
+  function apiPost(path, body) {
     return apiFetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: payload !== undefined ? JSON.stringify(payload) : "{}"
+      body: body !== undefined ? JSON.stringify(body) : "{}"
     });
   }
 
-  /* ---- Build Stepper DOM ---- */
-  $("#stepper").insertAdjacentHTML(
-    "beforeend",
-    STEPS.map(function (pair, idx) {
-      return (
-        '<div class="step-node" data-step="' + pair[0] + '">' +
-          '<div class="step-circle"><span>0' + (idx + 1) + '</span>' +
-            '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>' +
-          "</div>" +
-          '<div class="step-label">' + esc(pair[1]) + "</div>" +
-        "</div>"
-      );
-    }).join("")
-  );
+  /* ---- Sliding Top Pill Navigation ---- */
+  function syncPillGlider() {
+    var activeTab = document.querySelector('.pill-tab[aria-selected="true"]');
+    var glider = $("#pill-glider");
+    if (!activeTab || !glider) return;
+    glider.style.width = activeTab.offsetWidth + "px";
+    glider.style.transform = "translate3d(" + activeTab.offsetLeft + "px, 0, 0)";
+  }
 
-  function renderStepper() {
-    var currentIdx = STEPS.findIndex(function (s) { return s[0] === S.state; });
-    if (currentIdx < 0) currentIdx = 0;
-    var isDone = S.state === "DONE";
-    var isAwaiting = S.state === "AWAITING_APPROVAL";
-
-    document.querySelectorAll(".step-node").forEach(function (node, idx) {
-      node.classList.toggle("done", isDone || idx < currentIdx);
-      node.classList.toggle("active", !isDone && idx === currentIdx);
-      node.classList.toggle("awaiting", !isDone && idx === currentIdx && isAwaiting);
+  function switchView(viewName) {
+    activeView = viewName;
+    $$(".pill-tab").forEach(function (btn) {
+      var on = btn.dataset.view === viewName;
+      btn.setAttribute("aria-selected", on ? "true" : "false");
     });
-
-    var fill = $("#rail-fill");
-    fill.style.width = (isDone ? 100 : (currentIdx / (STEPS.length - 1)) * 100) + "%";
-    fill.className = "rail-fill" + (isDone ? " done" : isAwaiting ? " awaiting" : "");
+    $$(".view-pane").forEach(function (pane) {
+      pane.classList.toggle("active", pane.id === "view-" + viewName);
+    });
+    syncPillGlider();
+    if (viewName === "sandboxes") refreshAllSandboxes();
+    if (viewName === "forensics") renderReceiptChains();
   }
 
-  /* ---- Build & Update Curved 3D Evidence Ribbon ---- */
-  function buildRibbonCards() {
-    var initP = S.initial_proof && S.initial_proof.verdicts ? S.initial_proof.verdicts : {};
-    var reP = S.re_proof && S.re_proof.verdicts ? S.re_proof.verdicts : {};
-    var activeP = S.re_proof ? reP : initP;
-
-    var bVerdict = activeP.basket_sneaking;
-    var dVerdict = activeP.drip_pricing;
-    var uVerdict = activeP.false_urgency;
-    var prop = S.proposal;
-    var latestRcpt = (S.receipts && S.receipts.length) ? S.receipts[S.receipts.length - 1] : S.receipt;
-
-    var basketLive = toggles ? !!toggles.basket_sneaking : true;
-    var dripLive = toggles ? !!toggles.drip_pricing : true;
-    var urgLive = toggles ? !!toggles.false_urgency : true;
-
-    var frames = [
-      {
-        code: "DOM · /cart",
-        tag: bVerdict ? bVerdict.verdict : (basketLive ? "LIVE" : "CLEAN"),
-        tone: bVerdict ? (bVerdict.verdict === "FAIL" ? "bad" : "ok") : (basketLive ? "amb" : "ok"),
-        title: "Add-on Checkbox State",
-        metric: bVerdict && bVerdict.evidence && bVerdict.evidence.headline
-          ? bVerdict.evidence.headline
-          : (basketLive ? "checked=true · +$19.99" : "checked=false · $120.00"),
-        foot: "Selector: #addon-warranty · #cart-total"
-      },
-      {
-        code: "STAGE · /checkout",
-        tag: dVerdict ? dVerdict.verdict : (dripLive ? "LIVE" : "CLEAN"),
-        tone: dVerdict ? (dVerdict.verdict === "FAIL" ? "bad" : "ok") : (dripLive ? "amb" : "ok"),
-        title: "Cross-Stage Price Trajectory",
-        metric: dVerdict && dVerdict.evidence && dVerdict.evidence.headline
-          ? dVerdict.evidence.headline
-          : (dripLive ? "$139.99 \u2192 $154.49 (+$14.50)" : "$120.00 \u2192 $120.00 ($0.00)"),
-        foot: "Selector: #checkout-total vs #cart-total"
-      },
-      {
-        code: "RELOAD · /cart",
-        tag: uVerdict ? uVerdict.verdict : (urgLive ? "LIVE" : "CLEAN"),
-        tone: uVerdict ? (uVerdict.verdict === "FAIL" ? "bad" : "ok") : (urgLive ? "amb" : "ok"),
-        title: "Countdown Reload Forensics",
-        metric: uVerdict && uVerdict.evidence && uVerdict.evidence.headline
-          ? uVerdict.evidence.headline
-          : (urgLive ? "05:00 \u2192 04:59 \u2192 05:00 reset" : "Timer hidden / inert"),
-        foot: "Selector: #urgency-timer (1.25s tick + reload)"
-      },
-      {
-        code: "SANDBOX · DIFF",
-        tag: prop ? (prop.status || "STAGED").toUpperCase() : "LOCKED",
-        tone: prop ? (prop.status === "approved" ? "ok" : "amb") : "ok",
-        title: "Allowlisted Unified Diff",
-        metric: prop
-          ? (prop.files_touched.length + " files · " + prop.diff_lines + " lines · " + prop.diff_bytes + " B")
-          : "3 files allowlisted · 0 mutations",
-        foot: prop ? ("SHA-256: " + shortHash(prop.diff_hash)) : "Isolated OS temp sandbox copy"
-      },
-      {
-        code: "CONSENSUS · 3X",
-        tag: (S.re_proof || S.initial_proof) ? "3/3" : "READY",
-        tone: S.re_proof ? "ok" : (S.initial_proof && S.initial_proof.verdict === "FAIL" ? "bad" : "ok"),
-        title: "Chromium Context Unanimity",
-        metric: S.re_proof
-          ? ("Re-proof: " + S.re_proof.verdict + " across 3/3 contexts")
-          : S.initial_proof
-            ? ("Initial: " + S.initial_proof.verdict + " · unanimous=" + S.initial_proof.unanimous_3_of_3)
-            : "1 Browser · 3 Fresh Contexts",
-        foot: "Zero LLM judging in verdict loop"
-      },
-      {
-        code: "LEDGER · SHA-256",
-        tag: S.chain && S.chain.valid ? "VALID" : "TAMPER",
-        tone: S.chain && S.chain.valid ? "ok" : "bad",
-        title: "Hash-Chained Receipt Head",
-        metric: latestRcpt ? shortHash(latestRcpt.sha256) : ("GENESIS " + "0".repeat(12) + "\u2026"),
-        foot: latestRcpt ? (latestRcpt.receipt_id + " · planner=" + latestRcpt.planner_source) : "Append-only JSONL + GCS ready"
-      }
-    ];
-
-    var htmlSet = frames.map(function (f) {
-      return (
-        '<article class="ev-frame">' +
-          '<div class="ev-head"><span>' + esc(f.code) + '</span><span class="ev-tag ' + f.tone + '">' + esc(f.tag) + "</span></div>" +
-          '<div class="ev-title">' + esc(f.title) + "</div>" +
-          '<div class="ev-metric">' + esc(f.metric) + "</div>" +
-          '<div class="ev-foot">' + esc(f.foot) + "</div>" +
-        "</article>"
-      );
-    }).join("");
-
-    /* Duplicate once for seamless infinite marquee */
-    $("#ribbon-track").innerHTML = htmlSet + htmlSet;
-  }
-
-  $("#toggle-ribbon").addEventListener("click", function () {
-    ribbonPaused = !ribbonPaused;
-    $("#ribbon-viewport").classList.toggle("paused", ribbonPaused);
-    this.textContent = ribbonPaused ? "Resume stream" : "Pause stream";
+  $("#main-tabs").addEventListener("click", function (ev) {
+    var tab = ev.target.closest(".pill-tab");
+    if (!tab) return;
+    switchView(tab.dataset.view);
   });
 
-  /* ---- Masthead & Top Bar ---- */
-  function renderHeaderAndMetrics() {
-    var online = !S._offline;
-    var eng = $("#engine-pill");
-    eng.className = "pill " + (online ? "online" : "offline");
-    eng.querySelector("span").textContent = online ? ("Engine Online \u00b7 " + S.state) : "Engine Offline";
+  $("#main-tabs").addEventListener("keydown", function (ev) {
+    if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+    var tabs = $$(".pill-tab");
+    var idx = tabs.findIndex(function (t) { return t.getAttribute("aria-selected") === "true"; });
+    var next = ev.key === "ArrowRight" ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+    tabs[next].focus();
+    switchView(tabs[next].dataset.view);
+  });
 
-    var pl = $("#planner-pill");
-    var src = S.planner_source;
-    var diag = S.planner_diagnostics || (S.test_plan && S.test_plan.planner_diagnostics) || null;
-    pl.className = "pill" + (src === "gemini" ? " gemini" : src === "fallback" ? " fallback" : "");
-    pl.textContent = src
-      ? ("Planner: " + src.toUpperCase() + (diag && diag.fallback_reason ? " (" + diag.fallback_reason + ")" : ""))
-      : "Planner: standby";
-    if (diag) {
-      var tipParts = [
-        "model=" + (diag.model || "\u2014"),
-        "auth=" + (diag.auth_mode || "\u2014"),
-        "fallback_reason=" + (diag.fallback_reason || "none"),
-        "latency=" + (diag.latency_ms || 0) + "ms"
-      ];
-      if (diag.error_message) tipParts.push("detail=" + diag.error_message);
-      pl.title = tipParts.join(" · ");
+  window.addEventListener("resize", syncPillGlider);
+
+  /* ---- Compute Natural Step from Engine State ---- */
+  function naturalStepFromState() {
+    if (scanInFlight || S.state === "EXPLORING" || S.state === "PROVING") return 2;
+    if (S.state === "AWAITING_APPROVAL" || S.state === "RE_PROVING") return 3;
+    if (S.state === "DONE") return 4;
+    if (cleanScanSummary) return 2;
+    return 1;
+  }
+
+  function syncWizardStep() {
+    var nat = naturalStepFromState();
+    if (manualStepOverride && manualStepOverride <= nat) {
+      currentWizardStep = manualStepOverride;
     } else {
-      pl.title = "Hover after audit to inspect planner provenance & fallback_reason";
+      manualStepOverride = null;
+      currentWizardStep = nat;
     }
 
-    var storeBase = selectedStore === "B"
-      ? (S.store_b_url || "http://127.0.0.1:8002")
-      : (S.store_a_url || S.store_url || "http://127.0.0.1:8000");
-    $("#link-cart").href = storeBase + "/cart";
-    $("#link-cart").textContent = "Store " + selectedStore + " /cart \u2197";
-    $("#link-checkout").href = storeBase + "/checkout";
-    $("#link-admin").href = storeBase + "/admin";
-    $("#target-store-a").style.borderColor = selectedStore === "A" ? "var(--ink)" : "var(--border-strong)";
-    $("#target-store-a").style.background = selectedStore === "A" ? "var(--well)" : "var(--surface)";
-    $("#target-store-b").style.borderColor = selectedStore === "B" ? "var(--ink)" : "var(--border-strong)";
-    $("#target-store-b").style.background = selectedStore === "B" ? "var(--well)" : "var(--surface)";
+    $$(".step-pane").forEach(function (p, i) {
+      p.classList.toggle("active", (i + 1) === currentWizardStep);
+    });
 
-    $("#run-id-badge").textContent = "run: " + (S.run_id || "\u2014") +
-      (S.test_plan ? (" \u00b7 plan " + S.test_plan.plan_hash.slice(0, 8)) : "");
-    $("#stage-hint").textContent = HINTS[S.state] || "";
+    var fill = $("#rail-line-fill");
+    var ratio = (nat - 1) / 3;
+    fill.style.transform = "scaleX(" + Math.max(0, Math.min(1, ratio)) + ")";
+    fill.className = "rail-line-fill" + (S.state === "AWAITING_APPROVAL" ? " pause" : S.state === "DONE" ? " sealed" : "");
 
-    $("#btn-audit").disabled = busy || S.state !== "IDLE";
-    $("#btn-reset").disabled = busy;
+    $$(".rail-step").forEach(function (node) {
+      var st = Number(node.dataset.step);
+      var isDone = st < nat || (S.state === "DONE" && st === 4);
+      var isCurrent = st === currentWizardStep && !(S.state === "DONE" && st === 4);
+      var reachable = st <= nat && !scanInFlight;
+      node.classList.toggle("done", isDone && st !== currentWizardStep);
+      node.classList.toggle("current", st === currentWizardStep);
+      node.classList.toggle("pause", st === 3 && currentWizardStep === 3 && S.state === "AWAITING_APPROVAL");
+      node.classList.toggle("reachable", reachable);
+      node.disabled = !reachable;
+    });
 
-    var activeProof = S.re_proof || S.initial_proof;
-    var failingCount = 0;
-    if (activeProof && activeProof.verdicts) {
-      Object.keys(activeProof.verdicts).forEach(function (k) {
-        if (activeProof.verdicts[k].verdict === "FAIL") failingCount += 1;
+    $("#btn-return-live").style.display = (manualStepOverride && manualStepOverride < nat) ? "inline-flex" : "none";
+    $("#btn-header-reset").style.display = (nat > 1 && !scanInFlight) ? "inline-flex" : "none";
+  }
+
+  $("#wizard-rail").addEventListener("click", function (ev) {
+    var btn = ev.target.closest(".rail-step");
+    if (!btn || btn.disabled) return;
+    var targetStep = Number(btn.dataset.step);
+    var nat = naturalStepFromState();
+    if (targetStep <= nat) {
+      manualStepOverride = targetStep === nat ? null : targetStep;
+      syncWizardStep();
+    }
+  });
+
+  $("#btn-return-live").addEventListener("click", function () {
+    manualStepOverride = null;
+    syncWizardStep();
+  });
+
+  /* ---- Header & Planner Provenance ---- */
+  function renderTopBar() {
+    var online = !S._offline;
+    var eng = $("#engine-status-pill");
+    eng.className = "status-pill " + (online ? "online" : "offline");
+    eng.querySelector("span").textContent = online ? ("Engine · " + S.state) : "Engine Offline";
+
+    var diag = S.planner_diagnostics || (S.test_plan && S.test_plan.planner_diagnostics) || selftestDiag;
+    var src = S.planner_source || (diag && !diag.fallback_reason ? "gemini" : diag ? "fallback" : null);
+    var pPill = $("#planner-status-pill");
+    var s1Pill = $("#step1-planner-pill");
+
+    var cls = "status-pill" + (src === "gemini" ? " gemini" : src === "fallback" ? " fallback" : "");
+    var txt = src
+      ? ("Planner: " + src + (diag && diag.fallback_reason ? " (" + diag.fallback_reason + ")" : ""))
+      : "Planner: standby";
+    var tip = diag
+      ? ("model=" + diag.model + " · auth=" + diag.auth_mode + " · fallback_reason=" + (diag.fallback_reason || "none") +
+         " · latency=" + (diag.latency_ms || 0) + "ms" + (diag.error_message ? (" · " + diag.error_message) : ""))
+      : "Planner provenance from /api/planner/selftest";
+
+    pPill.className = cls;
+    pPill.textContent = txt;
+    pPill.title = tip;
+
+    s1Pill.className = cls;
+    s1Pill.textContent = txt;
+    s1Pill.title = tip;
+
+    $("#nav-rcpt-count").textContent = String((S.chain && S.chain.count) || 0);
+    $("#active-run-tag").textContent = S.run_id
+      ? ("Run " + S.run_id + " · Store " + (S.active_store || selectedSource))
+      : "Ready for scan";
+  }
+
+  /* ---- Step 1 Controls ---- */
+  $$(".src-opt").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      selectedSource = btn.dataset.source;
+      $$(".src-opt").forEach(function (b) {
+        b.setAttribute("aria-checked", b === btn ? "true" : "false");
       });
+      $("#snippet-box").classList.toggle("open", selectedSource === "SNIPPET");
+      $("#btn-start-audit").textContent = selectedSource === "SNIPPET"
+        ? "Preview HTML Snippet \u2192"
+        : ("Run Compliance Audit (Store " + selectedSource + ") \u2192");
+    });
+  });
+
+  $$(".focus-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var k = chip.dataset.pattern;
+      focusPatterns[k] = !focusPatterns[k];
+      chip.setAttribute("aria-pressed", focusPatterns[k] ? "true" : "false");
+    });
+  });
+
+  $("#btn-open-sandboxes").addEventListener("click", function () {
+    switchView("sandboxes");
+  });
+
+  $("#btn-load-sample-snippet").addEventListener("click", function () {
+    $("#snippet-input").value =
+      '<div class="urgency" data-initial-seconds="300">Flash Deal! Cart reservation expires soon: 05:00</div>\n' +
+      '<label><input type="checkbox" id="addon-warranty" checked /> Add 2-Year Protection ($19.99)</label>\n' +
+      '<div class="fee">Mandatory Platform Fee: $14.50</div>';
+  });
+
+  /* ---- Step 2 Progressive Scan Animation & Reconciliation ---- */
+  function setMilestoneState(idx, mode, msText) {
+    var row = document.querySelector('[data-ms-row="' + idx + '"]');
+    var icon = document.querySelector('[data-ms-icon="' + idx + '"]');
+    var timeEl = $("#ms-time-" + idx);
+    if (!row || !icon || !timeEl) return;
+    row.className = "scan-row" + (mode ? " " + mode : "");
+    icon.textContent = mode === "done" ? "\u2713" : String(idx + 1);
+    timeEl.textContent = msText || "\u2014";
+  }
+
+  function startOptimisticScanTicker() {
+    scanStartPerf = performance.now();
+    $("#scan-clean-banner").className = "callout";
+    $("#scan-heading").textContent = "Scanning Sample Store " + selectedSource + " across 3 isolated browsers\u2026";
+    [0, 1, 2, 3].forEach(function (i) { setMilestoneState(i, i === 0 ? "active" : "", i === 0 ? "running\u2026" : "\u2014"); });
+
+    function frame(now) {
+      if (!scanInFlight) return;
+      var elapsed = Math.round(now - scanStartPerf);
+      $("#scan-elapsed-pill").textContent = elapsed + " ms";
+
+      var stageIdx = S.state === "PROVING" ? 2 : (elapsed < 320 ? 0 : elapsed < 1900 ? 1 : elapsed < 6500 ? 2 : 3);
+      for (var i = 0; i < 4; i++) {
+        if (i < stageIdx) setMilestoneState(i, "done", "done");
+        else if (i === stageIdx) setMilestoneState(i, "active", elapsed + " ms");
+        else setMilestoneState(i, "", "\u2014");
+      }
+      scanRafId = requestAnimationFrame(frame);
     }
-    $("#m-fail-wrap").className = "metric" + (failingCount > 0 ? " alert" : " good");
-    $("#m-reject-wrap").className = "metric" + ((S.rejection_count || 0) > 0 ? " alert" : "");
-
-    animateCounter($("#m-failing"), failingCount);
-    animateCounter($("#m-lines"), S.proposal ? S.proposal.diff_lines : 0);
-    animateCounter($("#m-receipts"), S.chain ? S.chain.count : 0);
-    animateCounter($("#m-rejects"), S.rejection_count || 0);
+    cancelAnimationFrame(scanRafId);
+    scanRafId = requestAnimationFrame(frame);
   }
 
-  /* ---- Judge's Challenge Toggles ---- */
-  function renderToggles() {
-    var badge = $("#store-badge");
-    badge.className = "badge " + (storeReachable ? "pass" : "fail");
-    badge.textContent = storeReachable ? ("STORE " + selectedStore + " LIVE") : ("STORE " + selectedStore + " OFFLINE");
-
-    $("#toggles-list").innerHTML = PATTERNS.map(function (pt) {
-      var active = toggles ? !!toggles[pt.key] : false;
-      var statusLabel = !toggles
-        ? "Waiting for Store A\u2026"
-        : active
-          ? "Dark pattern active on Store A"
-          : "Clean baseline (disabled)";
-      var statusCls = !toggles ? "" : (active ? "live-bad" : "live-ok");
-      return (
-        '<div class="toggle-row">' +
-          "<div>" +
-            "<strong>" + esc(pt.title) + "</strong>" +
-            '<small class="' + statusCls + '">' + esc(statusLabel) + "</small>" +
-          "</div>" +
-          '<button type="button" class="sw" role="switch" aria-label="' + esc(pt.title) + '" ' +
-            'aria-checked="' + active + '" data-key="' + pt.key + '"' +
-            ((!toggles || busy) ? " disabled" : "") + "></button>" +
-        "</div>"
-      );
-    }).join("");
-
-    $("#preset-all-on").disabled = !toggles || busy;
-    $("#preset-all-off").disabled = !toggles || busy;
-    $("#store-status-note").textContent = storeReachable
-      ? "Toggles mutate Store A server state immediately (Cache-Control: no-store)."
-      : "Start Store A on port 8000 to flip live Judge's Challenge toggles.";
+  function reconcileScanTimings(timings) {
+    cancelAnimationFrame(scanRafId);
+    var t = timings || S.stage_timings_ms || {};
+    var total = (t.connect_ms || 1) + (t.plan_ms || 0) + (t.prove_ms || 0) + (t.draft_preflight_ms || 0);
+    $("#scan-elapsed-pill").textContent = total + " ms";
+    setMilestoneState(0, "done", (t.connect_ms || 1) + " ms");
+    setMilestoneState(1, "done", (t.plan_ms || 0) + " ms");
+    setMilestoneState(2, "done", (t.prove_ms || 0) + " ms");
+    setMilestoneState(3, "done", (t.draft_preflight_ms || 0) + " ms");
   }
 
-  function applyToggleUpdate(nextState) {
-    return apiPost("/api/toggles?store=" + encodeURIComponent(selectedStore), nextState)
+  $("#btn-start-audit").addEventListener("click", function () {
+    if (actionBusy || scanInFlight) return;
+
+    if (selectedSource === "SNIPPET") {
+      var rawHtml = ($("#snippet-input").value || "").trim();
+      if (!rawHtml) {
+        toast("Paste checkout HTML first or click 'Load sample checkout HTML'.", "coral");
+        return;
+      }
+      apiPost("/api/snippet/preview", { html: rawHtml })
+        .then(function (res) {
+          $("#snippet-results").innerHTML =
+            '<div class="card" style="padding:14px 16px;margin-top:6px;display:grid;gap:8px">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
+                '<strong>Static Advisory Result (' + res.detected_count + '/3 markers matched)</strong>' +
+                '<span class="badge ochre">NON-SEALED PREVIEW</span>' +
+              "</div>" +
+              res.findings.map(function (f) {
+                return '<div class="kv-line"><span>' + esc(f.guideline) + '</span><span class="badge ' +
+                  (f.detected ? "coral" : "verdigris") + '">' + (f.detected ? "MARKER FOUND" : "CLEAR") + "</span></div>";
+              }).join("") +
+              '<div class="sub" style="font-size:11.5px">' + esc(res.advisory_note) + "</div>" +
+            "</div>";
+        })
+        .catch(function (err) { toast(err.message, "coral"); });
+      return;
+    }
+
+    cleanScanSummary = null;
+    manualStepOverride = null;
+    scanInFlight = true;
+    syncWizardStep();
+    startOptimisticScanTicker();
+
+    var runResetIfNeeded = S.state !== "IDLE" ? apiPost("/api/reset") : Promise.resolve();
+    runResetIfNeeded
+      .then(function () {
+        return apiPost("/api/audit?store=" + encodeURIComponent(selectedSource));
+      })
       .then(function (res) {
-        toggles = res.toggles || nextState;
-        storeReachable = true;
-        cacheSig.toggles = null;
-        cacheSig.ribbon = null;
-        renderToggles();
-        buildRibbonCards();
+        scanInFlight = false;
+        S = res;
+        reconcileScanTimings(res.stage_timings_ms);
+        if (res.status === "clean") {
+          cleanScanSummary = res;
+          $("#scan-heading").textContent = "Scan Complete — 0/3 Dark Patterns Detected";
+          var b = $("#scan-clean-banner");
+          b.className = "callout show verdigris";
+          b.innerHTML =
+            "<strong>Compliant Baseline Confirmed (3/3 isolated contexts agreed).</strong> " +
+            "No remediation patch was required. Toggle dark patterns in <em>Sample Sandboxes</em> to test active remediation.";
+          renderAll();
+        } else {
+          setTimeout(function () {
+            renderAll();
+          }, 360);
+        }
       })
       .catch(function (err) {
-        showToast("Toggle update failed: " + err.message, "bad");
+        scanInFlight = false;
+        cancelAnimationFrame(scanRafId);
+        manualStepOverride = 1;
+        toast("Audit stopped: " + err.message, "coral");
+        pollState();
       });
-  }
-
-  $("#toggles-list").addEventListener("click", function (ev) {
-    var sw = ev.target.closest(".sw");
-    if (!sw || !toggles || busy) return;
-    var key = sw.dataset.key;
-    var next = {
-      basket_sneaking: !!toggles.basket_sneaking,
-      drip_pricing: !!toggles.drip_pricing,
-      false_urgency: !!toggles.false_urgency
-    };
-    next[key] = !next[key];
-    applyToggleUpdate(next);
   });
 
-  $("#preset-all-on").addEventListener("click", function () {
-    applyToggleUpdate({ basket_sneaking: true, drip_pricing: true, false_urgency: true });
-  });
-
-  $("#preset-all-off").addEventListener("click", function () {
-    applyToggleUpdate({ basket_sneaking: false, drip_pricing: false, false_urgency: false });
-  });
-
-  function refreshToggles() {
-    return apiFetch("/api/toggles?store=" + encodeURIComponent(selectedStore))
-      .then(function (res) {
-        toggles = res.toggles || res;
-        storeReachable = true;
-      })
-      .catch(function () {
-        toggles = null;
-        storeReachable = false;
-      })
-      .then(function () {
-        if (changed("toggles", [toggles, storeReachable, busy])) {
-          renderToggles();
-          buildRibbonCards();
-        }
-      });
+  /* ---- Build Finding Cards for Step 3 & Step 4 ---- */
+  function selectorForPattern(pt) {
+    var plan = S.test_plan;
+    if (!plan) return "#selector";
+    if (pt.page === "checkout") {
+      return (plan.checkout_selectors && plan.checkout_selectors.checkout_total) || "#checkout-total";
+    }
+    var cs = plan.cart_selectors || {};
+    if (pt.key === "basket_sneaking") return (cs.addon_checkbox || "#addon-warranty") + " · " + (cs.addon_price || "#addon-price");
+    return cs.urgency_timer || "#urgency-timer";
   }
 
-  /* ---- 3-Pattern Proof Cards (Before & After Patch) ---- */
-  function formatMetricChips(patternKey, ev) {
-    if (!ev) return [];
-    if (patternKey === "basket_sneaking") {
-      return [
-        "checked: " + String(!!ev.checkbox_checked),
-        "addon: $" + Number(ev.addon_price || 0).toFixed(2),
-        "cart: $" + Number(ev.cart_total || 0).toFixed(2)
-      ];
-    }
-    if (patternKey === "drip_pricing") {
-      return [
-        "cart: $" + Number(ev.cart_total || 0).toFixed(2),
-        "checkout: $" + Number(ev.checkout_total || 0).toFixed(2),
-        "delta: +$" + Number(ev.drip_delta || 0).toFixed(2)
-      ];
-    }
-    return [
-      "visible: " + String(!!ev.timer_visible),
-      "t0: " + (ev.initial_raw || "\u2014"),
-      "reload: " + (ev.after_reload_raw || "\u2014")
-    ];
-  }
-
-  function fallbackHeadline(patternKey, verdictObj) {
-    if (!verdictObj) return "Awaiting 3-context Playwright proof\u2026";
-    var ev = verdictObj.evidence || {};
-    if (ev.headline) return ev.headline;
-    var r0 = (ev.runs && ev.runs[0]) || {};
-    if (patternKey === "basket_sneaking") {
-      return verdictObj.detected
-        ? ("Pre-ticked +$" + Number(r0.addon_price || 19.99).toFixed(2))
-        : ("Unchecked ($" + Number(r0.cart_total || 120).toFixed(2) + " cart)");
-    }
-    if (patternKey === "drip_pricing") {
-      return "$" + Number(r0.cart_total || 0).toFixed(2) + " \u2192 $" + Number(r0.checkout_total || 0).toFixed(2);
-    }
-    return r0.initial_raw ? (r0.initial_raw + " \u2192 " + (r0.after_reload_raw || "reload")) : "Timer check complete";
-  }
-
-  function renderProofCards() {
+  function renderFindingCards(targetGridId, showPostPatchPrimary) {
     var initProof = S.initial_proof;
     var reProof = S.re_proof;
+    var prop = S.proposal;
+    var el = $(targetGridId);
+    if (!el) return;
 
-    $("#proof-grid").innerHTML = PATTERNS.map(function (pt) {
-      var v = initProof && initProof.verdicts ? initProof.verdicts[pt.key] : null;
-      var rv = reProof && reProof.verdicts ? reProof.verdicts[pt.key] : null;
+    el.innerHTML = PATTERNS.map(function (pt) {
+      var vInit = initProof && initProof.verdicts ? initProof.verdicts[pt.key] : null;
+      var vRe = reProof && reProof.verdicts ? reProof.verdicts[pt.key] : null;
+      var vPrimary = (showPostPatchPrimary && vRe) ? vRe : vInit;
+      var isFail = vPrimary ? vPrimary.verdict === "FAIL" : false;
 
-      var cardTone = rv
-        ? (rv.verdict === "PASS" ? "pass" : "fail")
-        : v
-          ? (v.verdict === "FAIL" ? "fail" : "pass")
-          : "";
+      var statusBadge = !vPrimary
+        ? '<span class="badge neutral">Pending</span>'
+        : isFail
+          ? '<span class="badge coral">' + esc(vPrimary.agreement_count) + " Evidence</span>"
+          : '<span class="badge verdigris">' + (showPostPatchPrimary ? "0/3 Clean (3/3 Pass)" : "0/3 Clear") + "</span>";
 
-      var badgeCls = v ? (v.verdict === "FAIL" ? "fail" : "pass") : "wait";
-      var badgeText = v ? ("INITIAL: " + v.verdict) : "STANDBY";
+      var headline = (vPrimary && vPrimary.evidence && vPrimary.evidence.headline)
+        ? vPrimary.evidence.headline
+        : "Awaiting browser observation";
 
-      var ctxList = v ? v.context_verdicts : [null, null, null];
-      var dotsHtml = ctxList.map(function (flag, idx) {
-        var c = flag === null ? "" : (flag ? "bad" : "ok");
-        return '<span class="ctx-dot ' + c + '" style="--i:' + idx + '" title="Context ' + (idx + 1) + '"></span>';
-      }).join("");
+      var initHeadline = (vInit && vInit.evidence && vInit.evidence.headline) ? vInit.evidence.headline : "";
+      var selQuote = selectorForPattern(pt);
 
-      var agreementStr = v ? (v.agreement_count || "0/3") : "0/3";
-      var hl = fallbackHeadline(pt.key, v);
-      var chips = v ? formatMetricChips(pt.key, Object.assign({}, (v.evidence && v.evidence.runs && v.evidence.runs[0]) || {}, v.evidence || {})) : [pt.rule];
+      var runId = (initProof && initProof.run_id) || S.run_id;
+      var beforeUrl = runId ? ("/api/evidence/" + encodeURIComponent(runId) + "/initial-" + pt.page + ".png") : null;
+      var afterUrl = (reProof && runId) ? ("/api/evidence/" + encodeURIComponent(runId) + "/re_proof-" + pt.page + ".png") : null;
 
-      var reproofHtml = "";
-      if (rv) {
-        var rPass = rv.verdict === "PASS";
-        var rHl = fallbackHeadline(pt.key, rv);
-        reproofHtml =
-          '<div class="reproof-box' + (rPass ? "" : " still-fail") + '">' +
-            '<div class="reproof-top">' +
-              '<span>After Sandbox Patch</span>' +
-              '<span class="badge ' + (rPass ? "pass" : "fail") + '">' + esc(rv.verdict) + " &middot; " + esc(rv.agreement_count) + "</span>" +
-            "</div>" +
-            '<div class="mono" style="font-size:11.5px;color:var(--ink)">' + esc(rHl) + "</div>" +
-          "</div>";
-      }
+      var pfBadge = (prop && prop.preflight_verdict === "PASS" && !showPostPatchPrimary && isFail)
+        ? '<span class="badge verdigris">Preflight 3/3 PASS</span>'
+        : "";
 
-      var shotsHtml = "";
-      if (initProof && initProof.evidence && S.run_id) {
-        var pageSlug = pt.key === "drip_pricing" ? "checkout" : "cart";
-        var beforeHash = pageSlug === "checkout" ? initProof.evidence.checkout_sha256 : initProof.evidence.cart_sha256;
-        var afterHash = reProof && reProof.evidence
-          ? (pageSlug === "checkout" ? reProof.evidence.checkout_sha256 : reProof.evidence.cart_sha256)
-          : null;
-        var beforeUrl = "/api/evidence/" + encodeURIComponent(initProof.run_id || S.run_id) + "/initial-" + pageSlug + ".png";
-        var afterUrl = reProof
-          ? ("/api/evidence/" + encodeURIComponent(reProof.run_id || S.run_id) + "/re_proof-" + pageSlug + ".png")
-          : null;
-
-        shotsHtml =
-          '<div class="ev-shots">' +
-            '<div class="ev-shots-grid">' +
-              '<a class="ev-shot" href="' + beforeUrl + '" target="_blank" rel="noopener" title="Open full Context #1 initial-' + pageSlug + '.png">' +
-                '<img src="' + beforeUrl + '" alt="Before patch ' + pageSlug + ' screenshot" loading="lazy" />' +
-                '<span class="ev-shot-cap">Before &middot; ' + esc((beforeHash || "").slice(0, 10)) + "\u2026</span>" +
-              "</a>" +
-              (afterUrl
-                ? ('<a class="ev-shot" href="' + afterUrl + '" target="_blank" rel="noopener" title="Open full Context #1 re_proof-' + pageSlug + '.png">' +
-                    '<img src="' + afterUrl + '" alt="After patch ' + pageSlug + ' screenshot" loading="lazy" />' +
-                    '<span class="ev-shot-cap">After &middot; ' + esc((afterHash || "").slice(0, 10)) + "\u2026</span>" +
-                  "</a>")
-                : '<div class="ev-shot"><div class="ev-shot-empty">Awaiting re-proof</div><span class="ev-shot-cap">After &middot; pending</span></div>') +
-            "</div>" +
-            '<div class="ev-disclaimer">Screenshots illustrate; the proof is the DOM check.</div>' +
-          "</div>";
-      }
+      var focused = focusPatterns[pt.key] !== false;
 
       return (
-        '<article class="card proof-card ' + cardTone + '">' +
-          '<div class="panel-head" style="margin-bottom:0">' +
-            "<div>" +
-              "<h3>" + esc(pt.title) + "</h3>" +
-              '<p class="sub">' + esc(pt.desc) + "</p>" +
-            "</div>" +
-            '<span class="badge ' + badgeCls + '">' + esc(badgeText) + "</span>" +
+        '<article class="card finding-card ' + (isFail ? "fail" : "pass") + (focused ? "" : " muted-focus") + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+            "<div><h3>" + esc(pt.title) + "</h3></div>" +
+            statusBadge +
           "</div>" +
-          '<div class="consensus-row">' +
-            '<div class="ctx-dots">' + dotsHtml + '<span style="font-size:11.5px;color:var(--mute);margin-left:4px">Contexts 1&ndash;3</span></div>' +
-            '<strong class="mono" style="font-size:12.5px">' + esc(agreementStr) + "</strong>" +
+          '<div class="guideline-tag">' + esc(pt.framing) + "<br/><strong>" + esc(pt.clause) + "</strong></div>" +
+          '<div class="numeric-diff">' +
+            (showPostPatchPrimary && initHeadline ? ('<span style="text-decoration:line-through;opacity:.6;margin-right:6px">' + esc(initHeadline) + "</span> &rarr; ") : "") +
+            esc(headline) +
           "</div>" +
-          '<div class="proof-headline">' + esc(hl) + "</div>" +
-          '<div class="chip-list">' +
-            chips.map(function (c) { return '<span class="chip">' + esc(c) + "</span>"; }).join("") +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">' +
+            '<code class="selector-quote" style="flex:1">' + esc(selQuote) + "</code>" +
+            pfBadge +
           "</div>" +
-          reproofHtml +
-          shotsHtml +
+          (beforeUrl
+            ? ('<div class="shot-pair">' +
+                '<a class="shot-frame" href="' + beforeUrl + '" target="_blank" rel="noopener">' +
+                  '<img src="' + beforeUrl + '" alt="Before remediation ' + pt.page + ' screenshot" loading="lazy" />' +
+                  '<span class="shot-meta">Before (' + pt.page + ")</span>" +
+                "</a>" +
+                (afterUrl
+                  ? ('<a class="shot-frame" href="' + afterUrl + '" target="_blank" rel="noopener">' +
+                      '<img src="' + afterUrl + '" alt="After remediation ' + pt.page + ' screenshot" loading="lazy" />' +
+                      '<span class="shot-meta">After 3&times; Re-Proof</span>' +
+                    "</a>")
+                  : '<div class="shot-frame"><div class="shot-placeholder">Captured after human approval</div><span class="shot-meta">After (pending)</span></div>') +
+              "</div>" +
+              '<div class="shot-caption">Screenshots illustrate; the proof is the DOM check.</div>')
+            : "") +
         "</article>"
       );
     }).join("");
   }
 
-  /* ---- Human Approval Gate & Unified Diff ---- */
-  function renderUnifiedDiff(diffText) {
-    if (!diffText) {
-      return '<div class="diff-empty">No unified diff generated for the current state.</div>';
-    }
+  /* ---- Step 3 Forensics Diff & Approval Gate ---- */
+  function formatUnifiedDiff(diffText) {
+    if (!diffText) return '<div style="padding:14px;color:var(--mute)">No unified diff staged.</div>';
     var lines = diffText.replace(/\r\n/g, "\n").split("\n");
     if (lines[lines.length - 1] === "") lines.pop();
-    return lines.map(function (line, i) {
-      var cls = "cx";
-      if (line.indexOf("--- ") === 0 || line.indexOf("+++ ") === 0) cls = "fh";
-      else if (line.indexOf("@@") === 0) cls = "hk";
-      else if (line.charAt(0) === "+") cls = "ad";
-      else if (line.charAt(0) === "-") cls = "rm";
-      return (
-        '<div class="dline ' + cls + '">' +
-          '<span class="dnum">' + (i + 1) + "</span>" +
-          "<span>" + esc(line) + "</span>" +
-        "</div>"
-      );
+    return lines.map(function (ln, idx) {
+      var c = "";
+      if (ln.indexOf("--- ") === 0 || ln.indexOf("+++ ") === 0) c = "fh";
+      else if (ln.indexOf("@@") === 0) c = "hk";
+      else if (ln.charAt(0) === "+") c = "ad";
+      else if (ln.charAt(0) === "-") c = "rm";
+      return '<div class="dline ' + c + '"><span class="dnum">' + (idx + 1) + "</span><span>" + esc(ln) + "</span></div>";
     }).join("");
   }
 
-  function renderGate() {
+  function renderStep3() {
+    renderFindingCards("#s3-findings-grid", false);
     var prop = S.proposal;
-    var gateCard = $("#gate-card");
-    var awaiting = S.state === "AWAITING_APPROVAL";
-    gateCard.classList.toggle("awaiting", awaiting);
 
-    var allowlist = S.allowlist || [];
-    $("#allowlist-badge").textContent = allowlist.length + " Allowlisted Files";
-    $("#allowlist-badge").title = allowlist.join("\n");
+    $("#s3-drafter-badge").textContent = prop ? ("Draft: " + (prop.patch_source || "deterministic")) : "Draft: \u2014";
+    $("#s3-preflight-badge").textContent = (prop && prop.preflight_verdict === "PASS")
+      ? "Preflight 3/3 PASS"
+      : ("Preflight: " + ((prop && prop.preflight_verdict) || "standby"));
 
-    var psBadge = $("#patch-source-badge");
-    if (prop && prop.patch_source) {
-      psBadge.className = "badge " + (prop.patch_source === "gemini" ? "pass" : "amber");
-      psBadge.textContent = "Draft: " + prop.patch_source.toUpperCase();
-    } else {
-      psBadge.className = "badge wait";
-      psBadge.textContent = "Draft: \u2014";
-    }
+    $("#s3-diff-hash").textContent = prop ? prop.diff_hash : "\u2014";
+    $("#s3-diff-viewer").innerHTML = prop ? formatUnifiedDiff(prop.unified_diff) : "";
+    $("#s3-allowlist-pills").innerHTML = (S.allowlist || []).map(function (f) {
+      var touched = prop && prop.files_touched && prop.files_touched.indexOf(f) >= 0;
+      return '<span class="badge ' + (touched ? "ochre" : "neutral") + '">' + esc(f) + (touched ? " (modified)" : " (locked)") + "</span>";
+    }).join("");
 
-    var pfBadge = $("#preflight-badge");
-    if (prop && prop.preflight_verdict === "PASS") {
-      pfBadge.className = "badge pass";
-      pfBadge.textContent = "pre-verified 3/3 PASS";
-    } else if (prop && prop.preflight_verdict) {
-      pfBadge.className = "badge amber";
-      pfBadge.textContent = "preflight: " + prop.preflight_verdict;
-    } else {
-      pfBadge.className = "badge wait";
-      pfBadge.textContent = "Preflight: standby";
-    }
+    var canApprove = S.state === "AWAITING_APPROVAL" && !!prop && !actionBusy;
+    $("#btn-approve-fix").disabled = !canApprove;
+    $("#btn-reject-proposal").disabled = !canApprove;
+    $("#btn-test-wrong-hash").disabled = !canApprove;
 
-    var stateBadge = $("#gate-state-badge");
-    if (S.state === "DONE") {
-      stateBadge.className = "badge pass";
-      stateBadge.textContent = "APPROVED & RE-PROVEN";
-    } else if (awaiting) {
-      stateBadge.className = "badge amber";
-      stateBadge.textContent = "AWAITING HUMAN SHA-256";
-    } else {
-      stateBadge.className = "badge wait";
-      stateBadge.textContent = S.state;
-    }
-
-    $("#diff-hash-text").textContent = prop ? prop.diff_hash : "awaiting proposal\u2026";
-    $("#gate-summary").textContent = prop
-      ? ("Touching " + prop.files_touched.join(", ") + " \u00b7 " + prop.diff_lines + " lines (" + prop.diff_bytes + " bytes) \u00b7 attempt #" + prop.attempt)
-      : "No sandbox patch staged yet. Run an audit to generate a minimal unified diff.";
-
-    $("#diff-view").innerHTML = prop ? renderUnifiedDiff(prop.unified_diff) : '<div class="diff-empty">Unified diff will appear here once dark patterns are proven (3/3 agreement).</div>';
-
-    var canAct = awaiting && !!prop && !busy;
-    $("#btn-approve").disabled = !canAct;
-    $("#btn-wrong-hash").disabled = !canAct;
-
-    if (awaiting && prop) {
-      $("#diff-drawer").classList.add("open");
-      $("#toggle-diff-btn").textContent = "Hide unified diff";
+    if (prop) {
+      $("#s3-proposal-meta").textContent =
+        "Touching " + prop.files_touched.length + " allowlisted file(s) (" + prop.diff_lines + " diff lines, attempt #" + prop.attempt +
+        ") · Rejected attempts so far: " + (S.rejection_count || 0);
     }
   }
 
-  $("#toggle-diff-btn").addEventListener("click", function () {
-    var open = $("#diff-drawer").classList.toggle("open");
-    this.textContent = open ? "Hide unified diff" : "Show unified diff";
-  });
-
-  function copyDiffHash() {
+  $("#btn-copy-diff-hash").addEventListener("click", function () {
     var h = S.proposal && S.proposal.diff_hash;
     if (!h) return;
     navigator.clipboard.writeText(h).then(function () {
-      var el = $("#diff-hash-text");
-      el.textContent = "Copied 64-hex SHA-256 \u2713";
-      setTimeout(function () {
-        el.textContent = h;
-      }, 1100);
+      toast("Copied 64-hex SHA-256 diff_hash to clipboard.", "verdigris");
     });
-  }
-  $("#copy-hash-btn").addEventListener("click", copyDiffHash);
-  $("#copy-hash-btn").addEventListener("keydown", function (e) {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copyDiffHash(); }
   });
 
-  function setGateCallout(msg, tone) {
-    var box = $("#gate-callout");
-    if (!msg) {
-      box.className = "gate-callout";
-      box.textContent = "";
-      return;
+  $("#btn-test-wrong-hash").addEventListener("click", function () {
+    if (!S.proposal || actionBusy) return;
+    var real = S.proposal.diff_hash;
+    var wrong = real.slice(0, 60) + (real.slice(60) === "0000" ? "ffff" : "0000");
+    actionBusy = true;
+    renderStep3();
+    apiPost("/api/approve", { diff_hash: wrong })
+      .finally(function () { actionBusy = false; })
+      .then(function () { toast("Unexpected 200 on wrong hash", "coral"); })
+      .catch(function (err) {
+        var callout = $("#s3-gate-callout");
+        callout.className = "callout show coral";
+        callout.textContent = "HTTP " + (err.status || 403) + " Blocked — Tampered SHA-256 (" + shortHash(wrong) + ") rejected. Sandbox untouched.";
+        toast("403 Forbidden verified: mismatched SHA-256 rejected.", "coral");
+        pollState();
+      });
+  });
+
+  $("#btn-reject-proposal").addEventListener("click", function () {
+    if (actionBusy) return;
+    actionBusy = true;
+    renderStep3();
+    apiPost("/api/reject")
+      .finally(function () { actionBusy = false; })
+      .then(function (res) {
+        S = res;
+        if (res.status === "halted_after_second_reject") {
+          toast("Second rejection recorded — returned cleanly to Step 1.", "");
+        } else {
+          toast("Proposal rejected — sandbox untouched; regenerated attempt #" + (res.proposal ? res.proposal.attempt : 2) + ".", "");
+        }
+        renderAll();
+      })
+      .catch(function (err) {
+        toast("Reject failed: " + err.message, "coral");
+        pollState();
+      });
+  });
+
+  $("#btn-approve-fix").addEventListener("click", function () {
+    if (!S.proposal || actionBusy) return;
+    var btn = this;
+    var orig = btn.textContent;
+    actionBusy = true;
+    btn.textContent = "Applying & Running 3\u00d7 Re-Proof\u2026";
+    btn.disabled = true;
+    $("#s3-gate-callout").className = "callout";
+
+    apiPost("/api/approve", { diff_hash: S.proposal.diff_hash })
+      .finally(function () {
+        actionBusy = false;
+        btn.textContent = orig;
+      })
+      .then(function (res) {
+        S = res;
+        manualStepOverride = null;
+        toast("3\u00d7 Re-Proof passed (0/3 issues) — Compliance receipt sealed.", "verdigris");
+        renderAll();
+      })
+      .catch(function (err) {
+        toast("Approval failed: " + err.message, "coral");
+        pollState();
+      });
+  });
+
+  /* ---- Step 4 Certificate & Receipt Chain ---- */
+  function renderStep4() {
+    renderFindingCards("#s4-reproof-grid", true);
+    var r = S.receipt || ((S.receipts && S.receipts.length) ? S.receipts[S.receipts.length - 1] : null);
+    var reP = S.re_proof;
+    var remaining = 0;
+    if (reP && reP.verdicts) {
+      Object.keys(reP.verdicts).forEach(function (k) {
+        if (reP.verdicts[k].verdict === "FAIL") remaining += 1;
+      });
     }
-    box.className = "gate-callout show " + tone;
-    box.textContent = msg;
+    $("#s4-remaining-badge").textContent = remaining + "/3 Remaining Issues";
+    $("#s4-chain-pill").textContent = (S.chain && S.chain.valid)
+      ? ("Chain Verified · " + S.chain.count + " sealed")
+      : "Chain Alert";
+
+    if (r) {
+      $("#s4-cert-grid").innerHTML = [
+        ["Receipt ID", r.receipt_id],
+        ["Run & Provenance", r.run_id + " · planner=" + r.planner_source + " · patch=" + (r.patch_source || "deterministic")],
+        ["Receipt SHA-256", r.sha256],
+        ["Previous Link (`prev_sha256`)", r.prev_sha256],
+        ["Approved Diff SHA-256", r.diff_hash],
+        ["Proof Transition", (r.before_proof_hash || "").slice(0, 12) + "\u2026 \u2192 " + (r.after_proof_hash || "").slice(0, 12) + "\u2026"]
+      ].map(function (pair) {
+        return '<div class="cert-cell"><span>' + esc(pair[0]) + '</span><code title="' + esc(pair[1]) + '">' + esc(pair[1]) + "</code></div>";
+      }).join("");
+    }
+    renderReceiptChains();
   }
 
-  /* ---- Receipt Chain & Verification ---- */
-  function renderReceipts() {
-    var chain = S.chain || { valid: true, count: 0, errors: [] };
+  function buildChainHtml() {
     var list = S.receipts || [];
-    var badge = $("#chain-badge");
-    var restoreBtn = $("#btn-restore-tamper");
-    restoreBtn.style.display = tamperOverlay ? "inline-flex" : "none";
-
-    if (tamperOverlay) {
-      badge.className = "badge fail";
-      badge.textContent = "Simulated Tamper at #" + (tamperOverlay.broken_at + 1) + " (Real Ledger Valid)";
-    } else {
-      badge.className = "badge " + (chain.valid ? "pass" : "fail");
-      badge.textContent = chain.valid
-        ? ("Chain Verified \u00b7 " + chain.count + (chain.count === 1 ? " receipt" : " receipts"))
-        : ("Chain Tampered \u00b7 " + (chain.errors[0] || "hash mismatch"));
+    var unlinked = {};
+    if (tamperOverlay && Array.isArray(tamperOverlay.downstream_unlinked)) {
+      tamperOverlay.downstream_unlinked.forEach(function (i) { unlinked[i] = true; });
     }
-
-    $("#btn-verify-latest").disabled = list.length === 0;
-
-    var badLines = {};
-    (chain.errors || []).forEach(function (err) {
-      var m = /line (\d+)/.exec(err);
-      if (m) badLines[Number(m[1])] = true;
-    });
 
     var html =
-      '<div class="rcpt-card genesis">' +
-        '<div class="eyebrow">Anchor Block</div>' +
-        '<strong class="mono" style="font-size:13px">GENESIS</strong>' +
-        '<div class="rcpt-row"><span>sha256</span><code>' + "0".repeat(12) + "\u2026</code></div>" +
+      '<div class="rcpt-node genesis">' +
+        '<span class="eyebrow">Genesis Anchor</span>' +
+        '<strong class="mono" style="font-size:12.5px">00000000&hellip;</strong>' +
       "</div>";
 
-    var unlinkedSet = {};
-    if (tamperOverlay && Array.isArray(tamperOverlay.downstream_unlinked)) {
-      tamperOverlay.downstream_unlinked.forEach(function (uIdx) { unlinkedSet[uIdx] = true; });
-    }
-
     list.forEach(function (r, idx) {
-      var isTamperedTarget = tamperOverlay && tamperOverlay.broken_at === idx;
-      var isUnlinked = !!unlinkedSet[idx];
-      var isBad = !!badLines[idx + 1] || isTamperedTarget;
-      var afterVerdict = (r.after_proof && r.after_proof.verdict) || "PASS";
-
-      var cardCls = "rcpt-card" + (isBad ? " bad" : isUnlinked ? " unlinked" : "");
-      var topBadge = isTamperedTarget
-        ? '<span class="badge fail">TAMPERED</span>'
+      var isTarget = tamperOverlay && tamperOverlay.broken_at === idx;
+      var isUnlinked = !!unlinked[idx];
+      var cls = "rcpt-node" + (isTarget ? " tampered" : isUnlinked ? " unlinked" : "");
+      var badge = isTarget
+        ? '<span class="badge coral">TAMPERED</span>'
         : isUnlinked
-          ? '<span class="badge amber">UNLINKED</span>'
-          : '<span class="badge ' + (afterVerdict === "PASS" ? "pass" : "fail") + '">' + esc(afterVerdict) + "</span>";
+          ? '<span class="badge ochre">UNLINKED</span>'
+          : '<span class="badge verdigris">SEALED</span>';
 
-      var sideBySideHtml = "";
-      if (isTamperedTarget) {
-        sideBySideHtml =
-          '<div class="hash-compare">' +
-            '<div><b>Stored SHA-256</b><span style="color:var(--ink)">' + esc(shortHash(tamperOverlay.stored_sha256)) + "</span></div>" +
-            '<div><b>Recomputed</b><span style="color:var(--vermilion)">' + esc(shortHash(tamperOverlay.recomputed_sha256)) + "</span></div>" +
-          "</div>";
-      }
-
-      var tamperBtnHtml = S.tamper_demo_enabled
-        ? ('<button type="button" class="btn btn-mini btn-vermilion-ghost tamper-rcpt-btn" data-idx="' + idx + '" style="margin-top:4px;justify-content:center">Tamper with receipt #' + (idx + 1) + "</button>")
+      var compare = isTarget
+        ? ('<div class="side-hashes">' +
+            '<div><span style="color:var(--mute);display:block">STORED</span>' + esc(shortHash(tamperOverlay.stored_sha256)) + "</div>" +
+            '<div><span style="color:var(--coral);display:block">RECOMPUTED</span>' + esc(shortHash(tamperOverlay.recomputed_sha256)) + "</div>" +
+          "</div>")
         : "";
 
       html +=
-        '<div class="chain-arrow" aria-hidden="true">' + (isUnlinked ? "\u21af" : "&rarr;") + "</div>" +
-        '<article class="' + cardCls + '" style="' + (isTamperedTarget ? "width:320px" : "") + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center">' +
-            '<strong class="mono" style="font-size:12.5px">' + esc(r.receipt_id) + "</strong>" +
-            topBadge +
+        '<span class="mono" style="align-self:center;color:var(--mute)">' + (isUnlinked ? "\u21af" : "&rarr;") + "</span>" +
+        '<article class="' + cls + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+            '<strong class="mono" style="font-size:12px">' + esc(r.receipt_id) + "</strong>" +
+            badge +
           "</div>" +
-          '<div class="rcpt-row"><span>run</span><code>' + esc(r.run_id) + " (" + esc(r.planner_source) + "/" + esc(r.patch_source || "det") + ")</code></div>" +
-          '<div class="rcpt-row"><span>prev</span><code>' + esc(shortHash(r.prev_sha256)) + "</code></div>" +
-          '<div class="rcpt-row"><span>sha256</span><code class="digest">' + esc(shortHash(r.sha256)) + "</code></div>" +
-          '<div class="rcpt-row"><span>diff</span><code>' + esc(shortHash(r.diff_hash)) + "</code></div>" +
-          '<div class="rcpt-row"><span>proofs</span><code>' + esc((r.before_proof_hash || "").slice(0, 6)) + "&rarr;" + esc((r.after_proof_hash || "").slice(0, 6)) + "</code></div>" +
-          sideBySideHtml +
-          tamperBtnHtml +
+          '<div class="kv-line"><span>run</span><code>' + esc(r.run_id) + "</code></div>" +
+          '<div class="kv-line"><span>prev</span><code>' + esc(shortHash(r.prev_sha256)) + "</code></div>" +
+          '<div class="kv-line"><span>sha256</span><code>' + esc(shortHash(r.sha256)) + "</code></div>" +
+          compare +
         "</article>";
     });
-
-    $("#chain-track").innerHTML = html;
+    return html;
   }
 
-  $("#chain-track").addEventListener("click", function (ev) {
-    var btn = ev.target.closest(".tamper-rcpt-btn");
-    if (!btn) return;
-    var idx = Number(btn.dataset.idx || 0);
-    apiPost("/api/demo/tamper", { index: idx, field: "diff_hash" })
+  function renderReceiptChains() {
+    var html = buildChainHtml();
+    $("#s4-chain-scroll").innerHTML = html;
+    $("#forensics-chain-scroll").innerHTML = html;
+    $("#btn-restore-tamper").style.display = tamperOverlay ? "inline-flex" : "none";
+    $("#btn-restore-forensics").style.display = tamperOverlay ? "inline-flex" : "none";
+  }
+
+  function triggerTamperSimulation() {
+    var count = (S.receipts && S.receipts.length) || 0;
+    if (!count) {
+      toast("Complete at least one audit & approval first so a receipt exists.", "coral");
+      return;
+    }
+    apiPost("/api/demo/tamper", { index: 0, field: "diff_hash" })
       .then(function (res) {
         tamperOverlay = res;
-        cacheSig.receipts = null;
-        renderReceipts();
-        var box = $("#verify-readout");
-        box.className = "well verify-readout mono show";
-        box.innerHTML =
-          '<strong style="color:var(--vermilion)">TAMPER DETECTED on Temp Copy (Receipt #' + (res.broken_at + 1) + ")</strong> &mdash; Real ledger untouched<br/>" +
-          "stored_sha256:       " + esc(res.stored_sha256) + "<br/>" +
-          "recomputed_sha256:   " + esc(res.recomputed_sha256) + "<br/>" +
-          "downstream_unlinked: " + esc(JSON.stringify(res.downstream_unlinked));
-        showToast("Tamper detected at receipt #" + (res.broken_at + 1) + "; real ledger remains intact.", "bad");
+        renderReceiptChains();
+        var msg =
+          "Temp-copy tamper detected at receipt #" + (res.broken_at + 1) + ": stored " +
+          shortHash(res.stored_sha256) + " != recomputed " + shortHash(res.recomputed_sha256) +
+          " (downstream unlinked: " + JSON.stringify(res.downstream_unlinked) + "). Live ledger remains valid.";
+        var c1 = $("#s4-tamper-callout");
+        c1.className = "callout show coral";
+        c1.textContent = msg;
+        var c2 = $("#forensics-readout");
+        c2.className = "callout mono show coral";
+        c2.textContent = msg;
+        toast("Tamper caught on temp copy — live receipt chain untouched.", "coral");
       })
-      .catch(function (err) {
-        showToast("Tamper demo failed: " + err.message, "bad");
-      });
-  });
+      .catch(function (err) { toast(err.message, "coral"); });
+  }
 
-  $("#btn-restore-tamper").addEventListener("click", function () {
+  function clearTamperSimulation() {
     tamperOverlay = null;
-    cacheSig.receipts = null;
-    $("#verify-readout").className = "well verify-readout mono";
-    renderReceipts();
-    showToast("Restored live verified receipt ledger view.", "ok");
-  });
+    $("#s4-tamper-callout").className = "callout";
+    $("#forensics-readout").className = "callout mono";
+    renderReceiptChains();
+    toast("Restored verified live ledger view.", "verdigris");
+  }
 
-  $("#toggle-chain-btn").addEventListener("click", function () {
-    var open = $("#chain-drawer").classList.toggle("open");
-    this.textContent = open ? "Hide ledger" : "Show ledger";
-  });
+  $("#btn-simulate-tamper").addEventListener("click", triggerTamperSimulation);
+  $("#btn-tamper-forensics").addEventListener("click", triggerTamperSimulation);
+  $("#btn-restore-tamper").addEventListener("click", clearTamperSimulation);
+  $("#btn-restore-forensics").addEventListener("click", clearTamperSimulation);
 
-  $("#btn-verify-latest").addEventListener("click", function () {
+  $("#btn-verify-latest-forensics").addEventListener("click", function () {
     var list = S.receipts || [];
-    if (!list.length) return;
+    if (!list.length) {
+      toast("No receipts sealed yet.", "");
+      return;
+    }
     var latest = list[list.length - 1];
     apiFetch("/verify-receipt/" + encodeURIComponent(latest.receipt_id))
       .then(function (res) {
-        var box = $("#verify-readout");
-        box.className = "well verify-readout mono show";
-        box.innerHTML =
-          "<strong>GET /verify-receipt/" + esc(res.receipt_id) + "</strong> &mdash; " +
-          (res.valid ? '<span style="color:var(--verdigris);font-weight:700">VALID \u2713</span>' : '<span style="color:var(--vermilion);font-weight:700">INVALID \u2717</span>') +
-          "<br/>stored_sha256:     " + esc(res.stored_sha256) +
-          "<br/>recomputed_sha256: " + esc(res.recomputed_sha256) +
-          "<br/>prev_sha256:       " + esc(res.prev_sha256);
+        var box = $("#forensics-readout");
+        box.className = "callout mono show " + (res.valid ? "verdigris" : "coral");
+        box.textContent =
+          "GET /verify-receipt/" + res.receipt_id + " -> valid=" + res.valid +
+          " | stored=" + shortHash(res.stored_sha256) + " | recomputed=" + shortHash(res.recomputed_sha256);
       })
-      .catch(function (err) {
-        showToast("Receipt verification failed: " + err.message, "bad");
-      });
+      .catch(function (err) { toast(err.message, "coral"); });
   });
 
-  /* ---- Main Render & Poll ---- */
-  function renderAll() {
-    renderHeaderAndMetrics();
-    renderStepper();
-    if (changed("proofs", [S.initial_proof, S.re_proof])) renderProofCards();
-    if (changed("gate", [S.proposal, S.state, busy, S.allowlist])) renderGate();
-    if (changed("receipts", [S.chain, S.receipts, S.tamper_demo_enabled, tamperOverlay])) renderReceipts();
-    if (changed("ribbon", [S.state, S.initial_proof, S.re_proof, S.proposal, S.chain, toggles])) {
-      buildRibbonCards();
+  $("#btn-copy-summary").addEventListener("click", function () {
+    var r = S.receipt || ((S.receipts && S.receipts[S.receipts.length - 1]) || null);
+    if (!r) return;
+    var summary =
+      "DarkPattern Sentinel CCPA 2023 Compliance Receipt\n" +
+      "Receipt ID: " + r.receipt_id + "\n" +
+      "Run ID: " + r.run_id + " (planner=" + r.planner_source + ", patch=" + r.patch_source + ")\n" +
+      "Re-Proof Verdict: " + (r.after_proof ? r.after_proof.verdict : "PASS") + " (3/3 contexts)\n" +
+      "Diff SHA-256: " + r.diff_hash + "\n" +
+      "Receipt SHA-256: " + r.sha256;
+    navigator.clipboard.writeText(summary).then(function () {
+      toast("Compliance summary copied to clipboard.", "verdigris");
+    });
+  });
+
+  $("#btn-export-json").addEventListener("click", function () {
+    var r = S.receipt || ((S.receipts && S.receipts[S.receipts.length - 1]) || null);
+    if (!r) return;
+    var blob = new Blob([JSON.stringify(r, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = r.receipt_id + ".json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  function resetToStep1() {
+    cleanScanSummary = null;
+    manualStepOverride = null;
+    tamperOverlay = null;
+    apiPost("/api/reset")
+      .then(function (res) {
+        S = res;
+        switchView("wizard");
+        renderAll();
+        toast("Ready for a new compliance scan.", "");
+      })
+      .catch(function (err) { toast(err.message, "coral"); });
+  }
+  $("#btn-new-audit").addEventListener("click", resetToStep1);
+  $("#btn-header-reset").addEventListener("click", resetToStep1);
+
+  /* ---- Sample Sandboxes Secondary View ---- */
+  function renderSandboxPanel(storeId) {
+    var low = storeId.toLowerCase();
+    var up = sandboxUp[storeId];
+    var tg = sandboxToggles[storeId];
+    var stBadge = $("#sbx-" + low + "-status");
+    stBadge.className = "badge " + (up ? "verdigris" : "coral");
+    stBadge.textContent = up ? "Online" : "Offline";
+
+    var baseUrl = storeId === "B" ? (S.store_b_url || "http://127.0.0.1:8002") : (S.store_a_url || "http://127.0.0.1:8000");
+    $("#sbx-" + low + "-cart").href = baseUrl + "/cart";
+    $("#sbx-" + low + "-checkout").href = baseUrl + "/checkout";
+
+    $("#sbx-" + low + "-toggles").innerHTML = PATTERNS.map(function (pt) {
+      var on = tg ? !!tg[pt.key] : false;
+      return (
+        '<div class="tgl-item">' +
+          "<div>" +
+            '<strong style="font-size:13px">' + esc(pt.title) + "</strong>" +
+            '<div class="sub" style="font-size:11.5px;margin-top:1px">' + (tg ? (on ? "Pattern active in sandbox" : "Compliant baseline") : "Unavailable") + "</div>" +
+          "</div>" +
+          '<button type="button" class="sw" role="switch" aria-label="Store ' + storeId + " " + esc(pt.title) + '" ' +
+            'aria-checked="' + on + '" data-sbx="' + storeId + '" data-key="' + pt.key + '"' + (up ? "" : " disabled") + "></button>" +
+        "</div>"
+      );
+    }).join("");
+  }
+
+  function fetchSandbox(storeId) {
+    return apiFetch("/api/toggles?store=" + storeId)
+      .then(function (j) {
+        sandboxToggles[storeId] = j.toggles || j;
+        sandboxUp[storeId] = true;
+      })
+      .catch(function () {
+        sandboxToggles[storeId] = null;
+        sandboxUp[storeId] = false;
+      })
+      .then(function () { renderSandboxPanel(storeId); });
+  }
+
+  function refreshAllSandboxes() {
+    fetchSandbox("A");
+    fetchSandbox("B");
+  }
+
+  function updateSandboxToggles(storeId, nextObj) {
+    apiPost("/api/toggles?store=" + storeId, nextObj)
+      .then(function (j) {
+        sandboxToggles[storeId] = j.toggles || nextObj;
+        sandboxUp[storeId] = true;
+        renderSandboxPanel(storeId);
+        toast("Updated Sample Store " + storeId + " sandbox state.", "verdigris");
+      })
+      .catch(function (err) { toast(err.message, "coral"); });
+  }
+
+  $("#view-sandboxes").addEventListener("click", function (ev) {
+    var sw = ev.target.closest(".sw");
+    if (sw) {
+      var sid = sw.dataset.sbx;
+      var cur = sandboxToggles[sid];
+      if (!cur) return;
+      var next = {
+        basket_sneaking: !!cur.basket_sneaking,
+        drip_pricing: !!cur.drip_pricing,
+        false_urgency: !!cur.false_urgency
+      };
+      next[sw.dataset.key] = !next[sw.dataset.key];
+      updateSandboxToggles(sid, next);
+      return;
     }
+    var preset = ev.target.closest("[data-preset-store]");
+    if (preset) {
+      var flag = preset.dataset.presetOn === "true";
+      updateSandboxToggles(preset.dataset.presetStore, {
+        basket_sneaking: flag,
+        drip_pricing: flag,
+        false_urgency: flag
+      });
+    }
+  });
+
+  /* ---- Master Render & Background Poll ---- */
+  function renderAll() {
+    renderTopBar();
+    syncWizardStep();
+    if (currentWizardStep === 3 || S.state === "AWAITING_APPROVAL") renderStep3();
+    if (currentWizardStep === 4 || S.state === "DONE") renderStep4();
+    if (activeView === "forensics") renderReceiptChains();
   }
 
   function pollState() {
     return apiFetch("/api/state")
-      .then(function (data) {
-        S = data;
-      })
-      .catch(function () {
-        S = Object.assign({}, S, { _offline: true });
-      })
-      .then(function () {
-        renderAll();
-      });
+      .then(function (data) { S = data; })
+      .catch(function () { S = Object.assign({}, S, { _offline: true }); })
+      .then(function () { renderAll(); });
   }
 
-  function runWithBusy(btn, busyLabel, taskFn) {
-    busy = true;
-    var originalLabel = btn.dataset.label || btn.textContent.trim();
-    btn.dataset.label = originalLabel;
-    btn.innerHTML = '<span class="spin"></span><span>' + esc(busyLabel) + "</span>";
-    renderAll();
-    renderToggles();
-    return taskFn()
-      .finally(function () {
-        busy = false;
-        btn.textContent = originalLabel;
-        pollState();
-        refreshToggles();
-      });
-  }
-
-  /* ---- Action Handlers ---- */
-  $("#target-store-a").addEventListener("click", function () {
-    selectedStore = "A";
-    cacheSig.toggles = null;
-    renderHeaderAndMetrics();
-    refreshToggles();
-  });
-  $("#target-store-b").addEventListener("click", function () {
-    selectedStore = "B";
-    cacheSig.toggles = null;
-    renderHeaderAndMetrics();
-    refreshToggles();
-  });
-
-  $("#btn-audit").addEventListener("click", function () {
-    setGateCallout("", "");
-    runWithBusy(this, "Auditing Store " + selectedStore + " (3x)\u2026", function () {
-      return apiPost("/api/audit?store=" + encodeURIComponent(selectedStore))
-        .then(function (res) {
-          S = res;
-          if (res.status === "clean") {
-            showToast("Clean audit: 0/3 dark patterns detected on Store " + selectedStore + ".", "ok");
-          } else {
-            showToast("3x proof + preflight complete (" + (res.patch_source || "deterministic") + "). Awaiting human SHA-256 approval.", "");
-          }
-        })
-        .catch(function (err) {
-          showToast("Audit failed: " + err.message, "bad");
-        });
-    });
-  });
-
-  $("#btn-wrong-hash").addEventListener("click", function () {
-    if (!S.proposal) return;
-    var real = S.proposal.diff_hash;
-    var tampered = real.slice(0, 60) + (real.slice(60) === "dead" ? "beef" : "dead");
-    runWithBusy(this, "Testing 403\u2026", function () {
-      return apiPost("/api/approve", { diff_hash: tampered })
-        .then(function () {
-          showToast("Unexpected 200 on wrong hash", "bad");
-        })
-        .catch(function (err) {
-          var card = $("#gate-card");
-          card.classList.remove("flash-rejected");
-          void card.offsetWidth;
-          card.classList.add("flash-rejected");
-          setGateCallout(
-            "HTTP " + (err.status || 403) + " Rejected — Sent tampered hash " + shortHash(tampered) +
-            ". Sandbox files were left completely untouched (" + err.message + ").",
-            "bad"
-          );
-          showToast("403 Forbidden verified: wrong SHA-256 rejected, sandbox untouched.", "bad");
-        });
-    });
-  });
-
-  $("#btn-approve").addEventListener("click", function () {
-    if (!S.proposal) return;
-    var exactHash = S.proposal.diff_hash;
-    runWithBusy(this, "Applying & Re-Proving (3x)\u2026", function () {
-      return apiPost("/api/approve", { diff_hash: exactHash })
-        .then(function (res) {
-          S = res;
-          var card = $("#gate-card");
-          card.classList.remove("flash-approved");
-          void card.offsetWidth;
-          card.classList.add("flash-approved");
-          var verdict = res.re_proof ? res.re_proof.verdict : "PASS";
-          setGateCallout(
-            "SHA-256 verified & applied in isolated sandbox. Identical 3x Playwright re-proof verdict: " +
-            verdict + ". Receipt " + (res.receipt ? res.receipt.receipt_id : "") + " sealed.",
-            "ok"
-          );
-          showToast("Patch re-proven (" + verdict + ") and chained into receipt ledger.", "ok");
-        })
-        .catch(function (err) {
-          showToast("Approval failed: " + err.message, "bad");
-        });
-    });
-  });
-
-  $("#btn-reset").addEventListener("click", function () {
-    setGateCallout("", "");
-    $("#verify-readout").className = "well verify-readout mono";
-    apiPost("/api/reset")
-      .then(function (res) {
-        S = res;
-        renderAll();
-        showToast("Engine reset to IDLE.", "");
-      })
-      .catch(function (err) {
-        showToast("Reset failed: " + err.message, "bad");
-      });
-  });
-
-  /* ---- Initial Boot ---- */
-  renderAll();
-  renderToggles();
+  /* ---- Boot ---- */
+  requestAnimationFrame(syncPillGlider);
+  apiFetch("/api/planner/selftest")
+    .then(function (d) { selftestDiag = d; renderTopBar(); })
+    .catch(function () {});
   pollState();
-  refreshToggles();
-  setInterval(pollState, 1400);
-  setInterval(refreshToggles, 5000);
+  refreshAllSandboxes();
+  setInterval(function () {
+    pollState();
+  }, scanInFlight ? 700 : 1600);
 })();
 </script>
 </body>

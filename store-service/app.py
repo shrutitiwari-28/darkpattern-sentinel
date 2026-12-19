@@ -171,7 +171,7 @@ def admin_panel() -> HTMLResponse:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Store A — Judge's Challenge Toggles</title>
+  <title>Store A — Sample Sandbox Toggles</title>
   <style>
     body {{ font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; padding: 2rem; margin: 0; }}
     .panel {{ max-width: 560px; margin: 0 auto; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.75rem; }}
@@ -184,7 +184,7 @@ def admin_panel() -> HTMLResponse:
 </head>
 <body>
   <main class="panel">
-    <h1>Judge's Challenge — Store A Toggles</h1>
+    <h1>Sample Sandbox — Store A Toggles</h1>
     <p>Flip server-side dark patterns live before triggering Sentinel Engine.</p>
 
     <div class="toggle-row">

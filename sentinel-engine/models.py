@@ -155,6 +155,14 @@ class PatchProposal(BaseModel):
             self.diff_lines = len(self.unified_diff.splitlines())
 
 
+class SnippetPreviewRequest(BaseModel):
+    """Static HTML snippet input for advisory CCPA 2023 dark-pattern preview."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    html: str = Field(..., min_length=1, max_length=120_000)
+
+
 class TamperDemoRequest(BaseModel):
     """Payload for POST /api/demo/tamper (mutates a temp copy only)."""
 

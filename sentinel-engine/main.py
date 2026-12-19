@@ -27,7 +27,13 @@ from explorer import (
     resolve_gemini_config,
     run_planner_selftest,
 )
-from models import ApproveRequest, PlannerDiagnostics, TamperDemoRequest, utc_now_iso
+from models import (
+    ApproveRequest,
+    PlannerDiagnostics,
+    SnippetPreviewRequest,
+    TamperDemoRequest,
+    utc_now_iso,
+)
 from prover import PlaywrightUnavailableError, run_proof_sync
 from sandbox_server import SandboxServer
 from state_machine import EngineState, engine_state_machine as sm
@@ -57,6 +63,7 @@ _active_target: dict[str, Any] = {
     "store_url": STORE_URL,
     "store_dir": patcher.DEFAULT_STORE_DIR,
 }
+_stage_timings_ms: dict[str, int] = {}
 
 
 def _enforce_same_origin(request: Request) -> None:
@@ -166,6 +173,7 @@ def _payload() -> dict[str, Any]:
         "receipts": loaded_receipts,
         "rejection_count": sm.rejection_count,
         "allowlist": list(patcher.PATCH_ALLOWLIST),
+        "stage_timings_ms": dict(_stage_timings_ms),
         "tamper_demo_enabled": os.getenv("ENABLE_TAMPER_DEMO", "").strip() == "1",
         "chain": chain,
         "chain_valid": chain["valid"],
@@ -246,27 +254,37 @@ async def api_audit(
             raise HTTPException(409, f"Engine is {sm.state.value}; POST /api/reset first.")
         target = _resolve_store_target(store=store, custom_url=store_url)
         _active_target.update(target)
+        _stage_timings_ms.clear()
         try:
+            t_connect = time.perf_counter()
             sm.transition(EngineState.EXPLORING)
             run_id = sm.run_id or f"run-{uuid.uuid4().hex[:12]}"
             sm.run_id = run_id
+            _stage_timings_ms["connect_ms"] = max(1, int((time.perf_counter() - t_connect) * 1000))
 
+            t_plan = time.perf_counter()
             plan = await _plan(target["store_url"])
             sm.test_plan = plan
+            _stage_timings_ms["plan_ms"] = int((time.perf_counter() - t_plan) * 1000)
 
+            t_prove = time.perf_counter()
             sm.transition(EngineState.PROVING)
             proof = await asyncio.to_thread(run_proof_sync, plan, run_id, "initial")
             sm.initial_proof = proof
+            _stage_timings_ms["prove_ms"] = int((time.perf_counter() - t_prove) * 1000)
 
             if not proof.any_dark_pattern_detected:
+                _stage_timings_ms["draft_preflight_ms"] = 0
                 body = {
                     "status": "clean",
                     "test_plan": _d(plan),
                     "initial_proof": _d(proof),
+                    "stage_timings_ms": dict(_stage_timings_ms),
                 }
                 sm.reset()
                 return {**_payload(), **body}
 
+            t_draft = time.perf_counter()
             run_dir = patcher.prepare_sandbox(run_id, store_dir=target["store_dir"])
             sm.patch_proposal = await asyncio.to_thread(
                 patcher.generate_proposal,
@@ -277,6 +295,7 @@ async def api_audit(
                 drafter,
                 plan,
             )
+            _stage_timings_ms["draft_preflight_ms"] = int((time.perf_counter() - t_draft) * 1000)
             sm.transition(EngineState.AWAITING_APPROVAL)
         except FallbackSelectorValidationError as exc:
             sm.reset()
@@ -330,11 +349,13 @@ async def api_approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
 
         try:
             proposal.status = "approved"
+            t_reprove = time.perf_counter()
             sm.transition(EngineState.RE_PROVING)
             with SandboxServer(run_dir) as srv:
                 re_proof = await asyncio.to_thread(
                     run_proof_sync, plan, run_id, "re_proof", srv.url
                 )
+            _stage_timings_ms["re_prove_ms"] = int((time.perf_counter() - t_reprove) * 1000)
             sm.re_proof = re_proof
             receipt = ledger.append(
                 receipts.build_receipt(
@@ -393,8 +414,57 @@ async def api_reject() -> dict[str, Any]:
 
 @app.post("/api/reset")
 async def api_reset() -> dict[str, Any]:
+    _stage_timings_ms.clear()
     sm.reset()
     return _payload()
+
+
+@app.post("/api/snippet/preview")
+async def api_snippet_preview(req: SnippetPreviewRequest) -> dict[str, Any]:
+    """Static HTML snippet inspection fallback (advisory preview only; no live 3x browser seal)."""
+    html = req.html
+    basket_match = re.search(
+        r"<input\b[^>]*type=[\"']?checkbox[\"']?[^>]*\bchecked\b[^>]*>",
+        html,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    drip_match = re.search(
+        r"(handling\s+fee|platform\s+fee|convenience\s+fee|service\s+fee|regulatory\s+surcharge|data-drip-enabled\s*=\s*[\"']true[\"'])",
+        html,
+        flags=re.IGNORECASE,
+    )
+    urgency_match = re.search(
+        r"(data-initial-seconds|expires\s+soon|lock\s+expires|flash\s+deal|hurry|05:00)",
+        html,
+        flags=re.IGNORECASE,
+    )
+    findings = [
+        {
+            "pattern": "basket_sneaking",
+            "detected": bool(basket_match),
+            "guideline": "CCPA 2023 Annexure I, Clause 2 (Basket Sneaking)",
+            "snippet": (basket_match.group(0)[:120] if basket_match else "No pre-ticked checkbox found"),
+        },
+        {
+            "pattern": "drip_pricing",
+            "detected": bool(drip_match),
+            "guideline": "CCPA 2023 Annexure I, Clause 3 (Drip Pricing)",
+            "snippet": (drip_match.group(0)[:120] if drip_match else "No hidden fee marker found"),
+        },
+        {
+            "pattern": "false_urgency",
+            "detected": bool(urgency_match),
+            "guideline": "CCPA 2023 Annexure I, Clause 1 (False Urgency)",
+            "snippet": (urgency_match.group(0)[:120] if urgency_match else "No countdown reset marker found"),
+        },
+    ]
+    return {
+        "mode": "static_snippet_preview",
+        "sealed": False,
+        "advisory_note": "Static snippet preview only. Live 3x Chromium sandbox execution is required for deterministic proof and a SHA-256 receipt.",
+        "detected_count": sum(1 for f in findings if f["detected"]),
+        "findings": findings,
+    }
 
 
 @app.get("/api/receipts")
