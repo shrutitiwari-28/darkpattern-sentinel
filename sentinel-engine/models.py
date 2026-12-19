@@ -7,6 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 PlannerSource = Literal["gemini", "fallback"]
+PatchSource = Literal["gemini", "deterministic"]
 FallbackReason = Literal["no_key", "api_error", "invalid_json", "selectors_invalid"]
 AuthMode = Literal["api_key", "vertex"]
 DarkPatternName = Literal["basket_sneaking", "drip_pricing", "false_urgency"]
@@ -132,6 +133,9 @@ class PatchProposal(BaseModel):
     run_id: str
     files_touched: list[str]
     unified_diff: str
+    patch_source: PatchSource = "deterministic"
+    preflight_verdict: Literal["PASS", "FAIL", "SKIPPED"] | None = None
+    preflight_unanimous: bool | None = None
     diff_hash: str = ""
     diff_bytes: int = 0
     diff_lines: int = 0
@@ -174,6 +178,7 @@ class Receipt(BaseModel):
     receipt_id: str
     run_id: str
     planner_source: PlannerSource
+    patch_source: PatchSource = "deterministic"
     plan_hash: str
     diff_hash: str
     before_proof_hash: str

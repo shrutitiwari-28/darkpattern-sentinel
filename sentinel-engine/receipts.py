@@ -23,6 +23,7 @@ def build_receipt(run_id: str, plan: TestPlan, proposal: PatchProposal, before: 
                   after: ProofResult, approved_at: str | None = None) -> Receipt:
     return Receipt(
         receipt_id=f"rcpt-{uuid.uuid4().hex[:12]}", run_id=run_id, planner_source=plan.planner_source,
+        patch_source=proposal.patch_source,
         plan_hash=plan.plan_hash, diff_hash=proposal.diff_hash, before_proof_hash=before.proof_hash,
         after_proof_hash=after.proof_hash, before_proof=before, after_proof=after,
         approved_at=approved_at or utc_now_iso())

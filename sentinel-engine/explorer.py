@@ -62,6 +62,14 @@ _KEY_PATTERNS = [
 ]
 
 
+class FallbackSelectorValidationError(RuntimeError):
+    """Raised when Gemini fails AND the scripted Store A fallback plan fails live validation (e.g. Store B)."""
+
+    def __init__(self, message: str, diagnostics: PlannerDiagnostics) -> None:
+        super().__init__(message)
+        self.diagnostics = diagnostics
+
+
 def redact_secrets(message: str | None) -> str | None:
     """Redact API keys, tokens, and env secret values from diagnostic error strings."""
     if not message:
@@ -380,6 +388,25 @@ async def explore_store(store_url: str) -> TestPlan:
                     fallback_reason=reason,  # type: ignore[arg-type]
                 )
                 fb_plan = build_fallback_test_plan(base_url, diagnostics=diag)
+                fb_valid, fb_missing = await validate_selectors_live(
+                    cart_page=cart_page,
+                    checkout_page=checkout_page,
+                    cart_selectors=fb_plan.cart_selectors,
+                    checkout_selectors=fb_plan.checkout_selectors,
+                )
+                if not fb_valid:
+                    diag.selectors_valid = False
+                    logger.error(
+                        "Scripted fallback plan failed live validation on %s: %s",
+                        base_url,
+                        fb_missing,
+                    )
+                    raise FallbackSelectorValidationError(
+                        f"Fallback plan failed live selector validation on {base_url} "
+                        f"(reason={reason}; missing={fb_missing}). Live Gemini planner is required.",
+                        diagnostics=diag,
+                    )
+                diag.selectors_valid = True
                 logger.info(
                     'planner_source: "%s" | fallback_reason=%s | model=%s | plan_id=%s',
                     fb_plan.planner_source,

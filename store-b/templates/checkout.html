@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boreal Audio (Store B) — Payment Confirmation</title>
+  <style>
+    body { margin:0; padding:2rem 1.25rem; background:#f2efe9; color:#1c1917; font-family:"Segoe UI",system-ui,sans-serif; }
+    .sb-card { max-width:580px; margin:0 auto; background:#fff; border:1px solid #d6d3d1; border-radius:14px; padding:1.75rem; }
+    .sb-row { display:flex; justify-content:space-between; padding:0.8rem 0; border-bottom:1px solid #e7e5e4; }
+    .sb-row[hidden] { display:none !important; }
+    .sb-surcharge { background:#fff7ed; color:#9a3412; padding:0.8rem 0.65rem; border-radius:8px; margin-top:0.5rem; }
+    .sb-due { display:flex; justify-content:space-between; font-size:1.3rem; font-weight:700; padding-top:1rem; margin-top:1rem; border-top:2px solid #1c1917; }
+    .sb-pay-btn { width:100%; margin-top:1.25rem; padding:0.9rem; border:0; border-radius:10px; background:#1c1917; color:#fff; font-weight:700; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <main class="sb-card" data-store="B">
+    <a href="/cart" style="color:#9a3412;text-decoration:none">&larr; Return to Bag</a>
+    <h1>Payment Summary (Store B)</h1>
+
+    <div class="sb-due">
+      <span>Final Amount Due</span>
+      <span id="sb-grand-due" data-total="{{ checkout_total_str }}">${{ checkout_total_str }}</span>
+    </div>
+
+    <div class="sb-row">
+      <span>Boreal Reference Monitor Headphones</span>
+      <span id="sb-chk-unit" data-price="{{ base_price_str }}">${{ base_price_str }}</span>
+    </div>
+
+    <div class="sb-row" id="sb-chk-shield-row" {{ addon_row_hidden_attr }}>
+      <span>Boreal Care+ 24m Coverage</span>
+      <span id="sb-chk-shield-val" data-selected="{{ addon_selected_str }}" data-price="{{ applied_addon_price_str }}">
+        ${{ applied_addon_price_str }}
+      </span>
+    </div>
+
+    <div
+      class="sb-row sb-surcharge"
+      id="sb-hidden-levy-row"
+      data-drip-enabled="{{ drip_enabled }}"
+      {{ drip_row_hidden_attr }}
+    >
+      <span>Carrier Fulfillment &amp; Regulatory Surcharge</span>
+      <span id="sb-hidden-levy" data-fee="{{ applied_drip_fee_str }}">
+        ${{ applied_drip_fee_str }}
+      </span>
+    </div>
+
+    <button id="sb-submit-order" class="sb-pay-btn" type="button">Authorize Payment</button>
+  </main>
+  <script src="/static/store.js"></script>
+</body>
+</html>

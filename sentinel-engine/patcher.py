@@ -1,23 +1,51 @@
-"""Sandbox copy, real unified diffs, SHA-256 approval gate, allowlisted patch application."""
+"""Sandbox copy, Gemini JSON edit drafter + deterministic fallback, preflight re-proof, and SHA-256 patch gate."""
 import difflib
 import hashlib
 import hmac
+import json
+import logging
 import os
 from pathlib import Path
 import posixpath
 import re
 import shutil
 import tempfile
+from typing import Any, Literal
 import uuid
 
-from models import PatchProposal
+from models import PatchProposal, PatchSource, TestPlan
+
+logger = logging.getLogger("sentinel.patcher")
 
 PATCH_ALLOWLIST: tuple[str, str, str] = (
     "templates/cart.html",
     "templates/checkout.html",
     "static/store.js",
 )
-DEFAULT_STORE_DIR = Path(__file__).resolve().parent.parent / "store-service"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_STORE_DIR = REPO_ROOT / "store-service"
+STORE_B_DIR = REPO_ROOT / "store-b"
+MAX_DIFF_BYTES = 16_384
+MAX_GEMINI_EDITS = 12
+
+PATCH_EDITS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["edits"],
+    "properties": {
+        "edits": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["file", "old", "new"],
+                "properties": {
+                    "file": {"type": "string"},
+                    "old": {"type": "string"},
+                    "new": {"type": "string"},
+                },
+            },
+        }
+    },
+}
 
 
 def get_sandbox_root() -> Path:
@@ -61,32 +89,48 @@ def prepare_sandbox(run_id: str, store_dir: str | Path | None = None) -> Path:
     return run_dir
 
 
-# ---- fixers: each takes file text and returns fixed text -------------------------------
+# ---- Deterministic fixers (Store A & Store B compatible) -------------------------------
 def _fix_basket(t: str) -> str:
     out = re.sub(r"^[ \t]*\{\{\s*basket_checked_attr\s*\}\}[ \t]*\n", "", t, flags=re.M)
     if out == t:
-        out = re.sub(r'(<input\b[^>]*?id="addon-warranty"[^>]*?)\s+checked\b', r"\1", t, flags=re.S)
+        out = re.sub(r"\s*\{\{\s*basket_checked_attr\s*\}\}", "", t)
+    if out == t:
+        out = re.sub(r'(<input\b[^>]*?type="checkbox"[^>]*?)\s+checked\b', r"\1", t, flags=re.S)
     return out
 
 
-def _remove_div(t: str, marker: str) -> str:
-    m = t.find(marker)
-    if m < 0:
-        return t
-    o, c = t.rfind("<div", 0, m), t.find("</div>", m)
-    if o < 0 or c < 0:
-        return t
-    s = t.rfind("\n", 0, o) + 1
-    e = t.find("\n", c)
-    return t[:s] + t[(len(t) if e < 0 else e + 1):]
+def _remove_block_with_marker(t: str, markers: tuple[str, ...]) -> str:
+    for marker in markers:
+        m = t.find(marker)
+        if m < 0:
+            continue
+        o = max(t.rfind("<div", 0, m), t.rfind("<aside", 0, m))
+        end_tag = "</div>" if t[o:o + 4] == "<div" else "</aside>"
+        c = t.find(end_tag, m)
+        if o < 0 or c < 0:
+            continue
+        s = t.rfind("\n", 0, o) + 1
+        e = t.find("\n", c)
+        return t[:s] + t[(len(t) if e < 0 else e + 1):]
+    return t
 
 
 def _strip_js_timer(t: str) -> str:
     lines = t.split("\n")
-    start = next((i for i, l in enumerate(lines) if 'getElementById("urgency-banner")' in l), None)
+    start = next(
+        (
+            i
+            for i, line in enumerate(lines)
+            if 'getElementById("urgency-banner")' in line or 'getElementById("sb-flash-bar")' in line
+        ),
+        None,
+    )
     if start is None:
         return t
-    if_idx = next((i for i in range(start, len(lines)) if "bannerEl &&" in lines[i]), None)
+    if_idx = next(
+        (i for i in range(start, len(lines)) if "data-urgency-enabled" in lines[i] or "bannerEl &&" in lines[i]),
+        None,
+    )
     if if_idx is None:
         return t
     depth, seen, end = 0, False, None
@@ -110,36 +154,19 @@ def _strip_js_timer(t: str) -> str:
 FIXERS = {
     "templates/cart.html": [
         ("basket_sneaking", _fix_basket),
-        ("false_urgency", lambda t: _remove_div(t, 'id="urgency-banner"')),
+        (
+            "false_urgency",
+            lambda t: _remove_block_with_marker(t, ('id="urgency-banner"', 'data-urgency-enabled=')),
+        ),
     ],
-    "templates/checkout.html": [("drip_pricing", lambda t: _remove_div(t, 'id="drip-fee-row"'))],
+    "templates/checkout.html": [
+        (
+            "drip_pricing",
+            lambda t: _remove_block_with_marker(t, ('id="drip-fee-row"', 'data-drip-enabled=')),
+        )
+    ],
     "static/store.js": [("false_urgency", _strip_js_timer)],
 }
-
-
-def generate_proposal(run_dir: Path, run_id: str, proof, attempt: int = 1) -> PatchProposal:
-    """Build a real unified diff (sandbox copy -> fixed) for every confirmed dark pattern."""
-    confirmed = {n for n, v in proof.verdicts.items() if v.verdict == "FAIL" or v.detected}
-    chunks, touched = [], []
-    for rel in PATCH_ALLOWLIST:
-        before = _read(Path(run_dir) / rel)
-        after = before
-        for pattern, fixer in FIXERS[rel]:
-            if pattern in confirmed:
-                after = fixer(after)
-        if after != before:
-            touched.append(rel)
-            chunks.append("".join(difflib.unified_diff(
-                before.splitlines(True), after.splitlines(True), f"a/{rel}", f"b/{rel}")))
-    diff = "".join(chunks)
-    return PatchProposal(
-        proposal_id=f"prop-{uuid.uuid4().hex[:12]}", run_id=run_id, files_touched=touched,
-        unified_diff=diff, diff_hash=compute_diff_hash(diff),
-        diff_bytes=len(diff.encode("utf-8")), diff_lines=len(diff.splitlines()), attempt=attempt)
-
-
-# ---- unified diff parsing + application ------------------------------------------------
-_HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
 def _clean_path(raw: str) -> str:
@@ -154,6 +181,223 @@ def _assert_allowed(path: str) -> str:
     if norm.startswith("/") or ".." in norm.split("/") or norm not in PATCH_ALLOWLIST:
         raise AllowlistViolationError(f"Path not in patch allowlist: {path!r}")
     return norm
+
+
+def _build_diff_from_after_map(
+    before_map: dict[str, str],
+    after_map: dict[str, str],
+) -> tuple[str, list[str]]:
+    chunks: list[str] = []
+    touched: list[str] = []
+    for rel in PATCH_ALLOWLIST:
+        before = before_map[rel]
+        after = after_map[rel]
+        if after != before:
+            touched.append(rel)
+            chunks.append(
+                "".join(
+                    difflib.unified_diff(
+                        before.splitlines(True),
+                        after.splitlines(True),
+                        f"a/{rel}",
+                        f"b/{rel}",
+                    )
+                )
+            )
+    diff = "".join(chunks)
+    if len(diff.encode("utf-8")) > MAX_DIFF_BYTES:
+        raise PatchError(f"Unified diff exceeds size cap ({MAX_DIFF_BYTES} bytes)")
+    return diff, touched
+
+
+def _draft_with_deterministic_fixers(
+    before_map: dict[str, str],
+    confirmed: set[str],
+) -> tuple[str, list[str]]:
+    after_map: dict[str, str] = {}
+    for rel in PATCH_ALLOWLIST:
+        cur = before_map[rel]
+        for pattern, fixer in FIXERS[rel]:
+            if pattern in confirmed:
+                cur = fixer(cur)
+        after_map[rel] = cur
+    return _build_diff_from_after_map(before_map, after_map)
+
+
+def _draft_with_gemini_edits(
+    before_map: dict[str, str],
+    confirmed: set[str],
+) -> tuple[str, list[str]]:
+    """Ask Gemini for JSON edits [{file, old, new}], validate allowlist + exact-once + size cap."""
+    from explorer import create_genai_client, redact_secrets, resolve_gemini_config
+    from google.genai import types
+
+    cfg = resolve_gemini_config()
+    if not cfg["use_vertex"] and not cfg["key_present"]:
+        raise PatchError("No Gemini credentials configured for patch drafting.")
+
+    schema_obj = types.Schema.model_validate(PATCH_EDITS_SCHEMA)
+    client = create_genai_client(cfg)
+
+    files_blob = "\n\n".join(
+        f"=== FILE: {rel} ===\n{before_map[rel]}" for rel in PATCH_ALLOWLIST
+    )
+    prompt = (
+        "Remediate ONLY the confirmed e-commerce dark patterns listed below by returning minimal "
+        "exact-substring JSON edits [{file, old, new}] against ONLY these allowlisted files: "
+        f"{list(PATCH_ALLOWLIST)}.\n"
+        f"Confirmed dark patterns: {sorted(confirmed)}\n"
+        "Rules:\n"
+        "1. `file` MUST be one of templates/cart.html, templates/checkout.html, static/store.js.\n"
+        "2. `old` MUST appear EXACTLY ONCE verbatim in that file.\n"
+        "3. For basket_sneaking: remove `{{ basket_checked_attr }}` or `checked` from the optional add-on checkbox so it defaults to unchecked.\n"
+        "4. For drip_pricing: remove or disable the hidden fee block (`data-drip-enabled` / fee row) in templates/checkout.html so checkout total equals cart total.\n"
+        "5. For false_urgency: remove or hide the countdown banner in templates/cart.html AND/OR disable the resetting interval in static/store.js.\n"
+        "6. Do NOT remove `#cart-total`, `#proceed-checkout`, `#checkout-total`, `#addon-warranty`, `#addon-price`, `#sb-shield-optin`, `#sb-shield-cost`, `#sb-bag-subtotal`, `#sb-next-stage`, or `#sb-grand-due`.\n\n"
+        f"{files_blob}"
+    )
+
+    try:
+        resp = client.models.generate_content(
+            model=cfg["model"],
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=schema_obj,
+                temperature=0.0,
+            ),
+        )
+        payload = json.loads(resp.text or "{}")
+    except Exception as exc:
+        raise PatchError(f"Gemini patch draft call failed: {redact_secrets(str(exc))}") from exc
+
+    edits = payload.get("edits")
+    if not isinstance(edits, list) or not (1 <= len(edits) <= MAX_GEMINI_EDITS):
+        raise PatchError("Gemini returned empty or excessive edits array.")
+
+    working = dict(before_map)
+    for idx, item in enumerate(edits):
+        if not isinstance(item, dict):
+            raise PatchError(f"Edit #{idx} is not an object.")
+        rel = _assert_allowed(str(item.get("file", "")))
+        old = str(item.get("old", "")).replace("\r\n", "\n")
+        new = str(item.get("new", "")).replace("\r\n", "\n")
+        if not old or old == new:
+            raise PatchError(f"Edit #{idx} on {rel} has empty or no-op `old`.")
+        occurrences = working[rel].count(old)
+        if occurrences != 1:
+            raise PatchError(
+                f"Edit #{idx} on {rel}: `old` must occur once, found {occurrences} times."
+            )
+        working[rel] = working[rel].replace(old, new, 1)
+
+    diff, touched = _build_diff_from_after_map(before_map, working)
+    if not diff or not touched:
+        raise PatchError("Gemini edits produced an empty diff.")
+    return diff, touched
+
+
+def run_preflight_verification(
+    run_dir: Path,
+    proposal: PatchProposal,
+    plan: TestPlan,
+) -> tuple[Literal["PASS", "FAIL"], bool]:
+    """Apply draft to a throwaway sandbox copy and run 3x prover without touching run_dir."""
+    from prover import run_proof_sync
+    from sandbox_server import SandboxServer
+
+    preflight_dir = get_sandbox_root() / f"{proposal.run_id}-pf-{uuid.uuid4().hex[:6]}"
+    try:
+        for rel in PATCH_ALLOWLIST:
+            dst = preflight_dir / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(Path(run_dir) / rel, dst)
+        apply_patch(preflight_dir, proposal, proposal.diff_hash)
+        with SandboxServer(preflight_dir) as srv:
+            pf_proof = run_proof_sync(
+                plan=plan,
+                run_id=f"{proposal.run_id}-preflight",
+                phase="re_proof",
+                target_url=srv.url,
+            )
+        return pf_proof.verdict, pf_proof.unanimous_3_of_3
+    finally:
+        shutil.rmtree(preflight_dir, ignore_errors=True)
+
+
+def generate_proposal(
+    run_dir: Path,
+    run_id: str,
+    proof: Any,
+    attempt: int = 1,
+    drafter: Literal["gemini", "deterministic"] = "gemini",
+    plan: TestPlan | None = None,
+) -> PatchProposal:
+    """Draft unified diff via Gemini JSON edits (with deterministic fallback) + preflight re-proof."""
+    confirmed = {n for n, v in proof.verdicts.items() if v.verdict == "FAIL" or v.detected}
+    before_map = {rel: _read(Path(run_dir) / rel) for rel in PATCH_ALLOWLIST}
+
+    patch_source: PatchSource = "deterministic"
+    diff = ""
+    touched: list[str] = []
+
+    if drafter == "gemini":
+        try:
+            diff, touched = _draft_with_gemini_edits(before_map, confirmed)
+            patch_source = "gemini"
+        except Exception as exc:
+            logger.warning("Gemini patch drafter fell back to deterministic fixers: %s", exc)
+            diff, touched = _draft_with_deterministic_fixers(before_map, confirmed)
+            patch_source = "deterministic"
+    else:
+        diff, touched = _draft_with_deterministic_fixers(before_map, confirmed)
+        patch_source = "deterministic"
+
+    proposal = PatchProposal(
+        proposal_id=f"prop-{uuid.uuid4().hex[:12]}",
+        run_id=run_id,
+        files_touched=touched,
+        unified_diff=diff,
+        patch_source=patch_source,
+        diff_hash=compute_diff_hash(diff),
+        diff_bytes=len(diff.encode("utf-8")),
+        diff_lines=len(diff.splitlines()),
+        attempt=attempt,
+    )
+
+    if plan is not None and diff:
+        try:
+            pf_verdict, pf_unanimous = run_preflight_verification(run_dir, proposal, plan)
+            if pf_verdict != "PASS" and patch_source == "gemini":
+                logger.warning(
+                    "Gemini patch preflight returned %s; switching to deterministic fixer.",
+                    pf_verdict,
+                )
+                det_diff, det_touched = _draft_with_deterministic_fixers(before_map, confirmed)
+                proposal = PatchProposal(
+                    proposal_id=f"prop-{uuid.uuid4().hex[:12]}",
+                    run_id=run_id,
+                    files_touched=det_touched,
+                    unified_diff=det_diff,
+                    patch_source="deterministic",
+                    diff_hash=compute_diff_hash(det_diff),
+                    diff_bytes=len(det_diff.encode("utf-8")),
+                    diff_lines=len(det_diff.splitlines()),
+                    attempt=attempt,
+                )
+                pf_verdict, pf_unanimous = run_preflight_verification(run_dir, proposal, plan)
+            proposal.preflight_verdict = pf_verdict
+            proposal.preflight_unanimous = pf_unanimous
+        except Exception as exc:
+            logger.warning("Preflight verification skipped due to error: %s", exc)
+            proposal.preflight_verdict = "SKIPPED"
+            proposal.preflight_unanimous = None
+
+    return proposal
+
+
+# ---- unified diff parsing + application ------------------------------------------------
+_HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
 def parse_unified_diff(diff: str) -> list[tuple[str, list]]:

@@ -5,10 +5,10 @@ import logging
 import os
 from pathlib import Path
 import time
-from typing import Any
+from typing import Any, Literal
 import uuid
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 import httpx
@@ -16,6 +16,7 @@ import httpx
 import patcher
 import receipts
 from explorer import (
+    FallbackSelectorValidationError,
     build_fallback_test_plan,
     explore_store,
     log_startup_models,
@@ -31,10 +32,25 @@ from state_machine import EngineState, engine_state_machine as sm
 logger = logging.getLogger("sentinel.main")
 
 STORE_URL = os.getenv("STORE_URL", "http://127.0.0.1:8000").rstrip("/")
+STORE_B_URL = os.getenv("STORE_B_URL", "http://127.0.0.1:8002").rstrip("/")
 INDEX_HTML = Path(__file__).resolve().parent / "static" / "index.html"
 NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
 ledger = receipts.ReceiptLedger()
 _busy = asyncio.Lock()
+_active_target: dict[str, Any] = {
+    "store": "A",
+    "store_url": STORE_URL,
+    "store_dir": patcher.DEFAULT_STORE_DIR,
+}
+
+
+def _resolve_store_target(store: str | None = None, custom_url: str | None = None) -> dict[str, Any]:
+    choice = (store or "A").strip().upper()
+    if choice == "B":
+        url = (custom_url or os.getenv("STORE_B_URL") or STORE_B_URL).rstrip("/")
+        return {"store": "B", "store_url": url, "store_dir": patcher.STORE_B_DIR}
+    url = (custom_url or os.getenv("STORE_URL") or STORE_URL).rstrip("/")
+    return {"store": "A", "store_url": url, "store_dir": patcher.DEFAULT_STORE_DIR}
 
 
 @asynccontextmanager
@@ -75,10 +91,15 @@ def _payload() -> dict[str, Any]:
         "state": sm.state.value,
         "run_id": sm.run_id,
         "history": sm.history,
-        "store_url": STORE_URL,
+        "active_store": _active_target["store"],
+        "store_url": _active_target["store_url"],
+        "store_a_url": os.getenv("STORE_URL", STORE_URL).rstrip("/"),
+        "store_b_url": os.getenv("STORE_B_URL", STORE_B_URL).rstrip("/"),
         "sandbox_root": str(patcher.get_sandbox_root()),
         "planner_source": sm.test_plan.planner_source if sm.test_plan else None,
         "planner_diagnostics": _d(sm.test_plan.planner_diagnostics) if sm.test_plan else None,
+        "patch_source": sm.patch_proposal.patch_source if sm.patch_proposal else None,
+        "preflight_verdict": sm.patch_proposal.preflight_verdict if sm.patch_proposal else None,
         "test_plan": _d(sm.test_plan),
         "initial_proof": _d(sm.initial_proof),
         "proposal": _d(sm.patch_proposal),
@@ -97,7 +118,7 @@ async def _plan(target_store_url: str):
     t0 = time.perf_counter()
     try:
         return await asyncio.to_thread(lambda: asyncio.run(explore_store(target_store_url)))
-    except PlaywrightUnavailableError:
+    except (PlaywrightUnavailableError, FallbackSelectorValidationError):
         raise
     except Exception as exc:
         logger.exception("Explorer execution crashed in _plan for %s", target_store_url)
@@ -152,18 +173,24 @@ async def api_state() -> dict[str, Any]:
 
 
 @app.post("/api/audit")
-async def api_audit() -> dict[str, Any]:
+async def api_audit(
+    store: str = Query(default="A", description="Target store A or B"),
+    store_url: str | None = Query(default=None, description="Optional explicit store base URL"),
+    drafter: Literal["gemini", "deterministic"] = Query(default="gemini"),
+) -> Any:
     if _busy.locked():
         raise HTTPException(409, "An audit or approval is already running.")
     async with _busy:
         if sm.state != EngineState.IDLE:
             raise HTTPException(409, f"Engine is {sm.state.value}; POST /api/reset first.")
+        target = _resolve_store_target(store=store, custom_url=store_url)
+        _active_target.update(target)
         try:
             sm.transition(EngineState.EXPLORING)
             run_id = sm.run_id or f"run-{uuid.uuid4().hex[:12]}"
             sm.run_id = run_id
 
-            plan = await _plan(STORE_URL)
+            plan = await _plan(target["store_url"])
             sm.test_plan = plan
 
             sm.transition(EngineState.PROVING)
@@ -179,9 +206,28 @@ async def api_audit() -> dict[str, Any]:
                 sm.reset()
                 return {**_payload(), **body}
 
-            run_dir = patcher.prepare_sandbox(run_id)
-            sm.patch_proposal = patcher.generate_proposal(run_dir, run_id, proof, attempt=1)
+            run_dir = patcher.prepare_sandbox(run_id, store_dir=target["store_dir"])
+            sm.patch_proposal = await asyncio.to_thread(
+                patcher.generate_proposal,
+                run_dir,
+                run_id,
+                proof,
+                1,
+                drafter,
+                plan,
+            )
             sm.transition(EngineState.AWAITING_APPROVAL)
+        except FallbackSelectorValidationError as exc:
+            sm.reset()
+            return JSONResponse(
+                status_code=422,
+                content={
+                    "detail": str(exc),
+                    "planner_source": "fallback",
+                    "planner_diagnostics": exc.diagnostics.model_dump(mode="json"),
+                    "active_store": target["store"],
+                },
+            )
         except HTTPException:
             raise
         except Exception as exc:
@@ -204,7 +250,7 @@ async def api_approve(req: ApproveRequest) -> dict[str, Any]:
 
         run_dir = patcher.get_sandbox_root() / run_id
         if not run_dir.exists():
-            run_dir = patcher.prepare_sandbox(run_id)
+            run_dir = patcher.prepare_sandbox(run_id, store_dir=_active_target["store_dir"])
 
         submitted_hash = req.resolved_hash()
         approved_at = utc_now_iso()
@@ -269,9 +315,15 @@ async def api_reject() -> dict[str, Any]:
             }
         run_dir = patcher.get_sandbox_root() / run_id
         if not run_dir.exists():
-            run_dir = patcher.prepare_sandbox(run_id)
-        sm.patch_proposal = patcher.generate_proposal(
-            run_dir, run_id, proof, attempt=proposal.attempt + 1
+            run_dir = patcher.prepare_sandbox(run_id, store_dir=_active_target["store_dir"])
+        sm.patch_proposal = await asyncio.to_thread(
+            patcher.generate_proposal,
+            run_dir,
+            run_id,
+            proof,
+            proposal.attempt + 1,
+            "gemini",
+            sm.test_plan,
         )
         return {"status": "regenerated", **_payload()}
 
@@ -314,8 +366,13 @@ async def verify_single_receipt(receipt_id: str) -> dict[str, Any]:
     }
 
 
-async def _proxy_store_toggles(method: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    url = f"{STORE_URL}/admin/toggles"
+async def _proxy_store_toggles(
+    method: str,
+    payload: dict[str, Any] | None = None,
+    store: str = "A",
+) -> dict[str, Any]:
+    target = _resolve_store_target(store=store)
+    url = f"{target['store_url']}/admin/toggles"
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             if method == "GET":
@@ -327,20 +384,20 @@ async def _proxy_store_toggles(method: str, payload: dict[str, Any] | None = Non
     except httpx.HTTPStatusError as exc:
         raise HTTPException(
             status_code=exc.response.status_code,
-            detail=f"Store A returned HTTP {exc.response.status_code}: {exc.response.text[:200]}",
+            detail=f"Store {target['store']} returned HTTP {exc.response.status_code}: {exc.response.text[:200]}",
         )
     except Exception as exc:
         raise HTTPException(
             status_code=502,
-            detail=f"Store A unreachable at {STORE_URL}: {exc}",
+            detail=f"Store {target['store']} unreachable at {target['store_url']}: {exc}",
         )
 
 
 @app.get("/api/toggles")
-async def get_toggles() -> dict[str, Any]:
-    return await _proxy_store_toggles("GET")
+async def get_toggles(store: str = Query(default="A")) -> dict[str, Any]:
+    return await _proxy_store_toggles("GET", store=store)
 
 
 @app.post("/api/toggles")
-async def set_toggles(payload: dict[str, Any]) -> dict[str, Any]:
-    return await _proxy_store_toggles("POST", payload)
+async def set_toggles(payload: dict[str, Any], store: str = Query(default="A")) -> dict[str, Any]:
+    return await _proxy_store_toggles("POST", payload, store=store)

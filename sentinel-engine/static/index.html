@@ -1151,6 +1151,8 @@
   <section class="card ledger-bar enter" style="--d:2">
     <div class="btn-group">
       <button type="button" class="btn btn-primary" id="btn-audit">Run Forensic Audit</button>
+      <button type="button" class="btn btn-mini" id="target-store-a" aria-pressed="true" style="font-weight:700;border-color:var(--ink)">Store A (:8000)</button>
+      <button type="button" class="btn btn-mini" id="target-store-b" aria-pressed="false" title="Store B (:8002) uses distinct DOM selectors so scripted fallback fails and Gemini is load-bearing">Store B (:8002)</button>
       <button type="button" class="btn" id="btn-reset">Reset Engine</button>
     </div>
     <div class="hint-text" id="stage-hint">Ready. Launch an audit to inspect Store A across 3 fresh Chromium contexts.</div>
@@ -1195,6 +1197,8 @@
         <p class="sub" id="gate-summary">No sandbox patch staged yet. Run an audit to generate a minimal unified diff.</p>
       </div>
       <div class="meta-Cluster">
+        <span class="badge wait" id="patch-source-badge">Draft: &mdash;</span>
+        <span class="badge wait" id="preflight-badge">Preflight: standby</span>
         <span class="badge amber" id="allowlist-badge" title="templates/cart.html, templates/checkout.html, static/store.js">3 Allowlisted Files</span>
         <span class="badge wait" id="gate-state-badge">STANDBY</span>
       </div>
@@ -1318,6 +1322,7 @@
   };
   var toggles = null;
   var storeReachable = false;
+  var selectedStore = "A";
   var busy = false;
   var ribbonPaused = false;
   var cacheSig = {};
@@ -1546,10 +1551,17 @@
       pl.title = "Hover after audit to inspect planner provenance & fallback_reason";
     }
 
-    var storeBase = S.store_url || "http://127.0.0.1:8000";
+    var storeBase = selectedStore === "B"
+      ? (S.store_b_url || "http://127.0.0.1:8002")
+      : (S.store_a_url || S.store_url || "http://127.0.0.1:8000");
     $("#link-cart").href = storeBase + "/cart";
+    $("#link-cart").textContent = "Store " + selectedStore + " /cart \u2197";
     $("#link-checkout").href = storeBase + "/checkout";
     $("#link-admin").href = storeBase + "/admin";
+    $("#target-store-a").style.borderColor = selectedStore === "A" ? "var(--ink)" : "var(--border-strong)";
+    $("#target-store-a").style.background = selectedStore === "A" ? "var(--well)" : "var(--surface)";
+    $("#target-store-b").style.borderColor = selectedStore === "B" ? "var(--ink)" : "var(--border-strong)";
+    $("#target-store-b").style.background = selectedStore === "B" ? "var(--well)" : "var(--surface)";
 
     $("#run-id-badge").textContent = "run: " + (S.run_id || "\u2014") +
       (S.test_plan ? (" \u00b7 plan " + S.test_plan.plan_hash.slice(0, 8)) : "");
@@ -1578,7 +1590,7 @@
   function renderToggles() {
     var badge = $("#store-badge");
     badge.className = "badge " + (storeReachable ? "pass" : "fail");
-    badge.textContent = storeReachable ? "STORE A LIVE" : "UNREACHABLE";
+    badge.textContent = storeReachable ? ("STORE " + selectedStore + " LIVE") : ("STORE " + selectedStore + " OFFLINE");
 
     $("#toggles-list").innerHTML = PATTERNS.map(function (pt) {
       var active = toggles ? !!toggles[pt.key] : false;
@@ -1609,7 +1621,7 @@
   }
 
   function applyToggleUpdate(nextState) {
-    return apiPost("/api/toggles", nextState)
+    return apiPost("/api/toggles?store=" + encodeURIComponent(selectedStore), nextState)
       .then(function (res) {
         toggles = res.toggles || nextState;
         storeReachable = true;
@@ -1645,7 +1657,7 @@
   });
 
   function refreshToggles() {
-    return apiFetch("/api/toggles")
+    return apiFetch("/api/toggles?store=" + encodeURIComponent(selectedStore))
       .then(function (res) {
         toggles = res.toggles || res;
         storeReachable = true;
@@ -1798,6 +1810,27 @@
     $("#allowlist-badge").textContent = allowlist.length + " Allowlisted Files";
     $("#allowlist-badge").title = allowlist.join("\n");
 
+    var psBadge = $("#patch-source-badge");
+    if (prop && prop.patch_source) {
+      psBadge.className = "badge " + (prop.patch_source === "gemini" ? "pass" : "amber");
+      psBadge.textContent = "Draft: " + prop.patch_source.toUpperCase();
+    } else {
+      psBadge.className = "badge wait";
+      psBadge.textContent = "Draft: \u2014";
+    }
+
+    var pfBadge = $("#preflight-badge");
+    if (prop && prop.preflight_verdict === "PASS") {
+      pfBadge.className = "badge pass";
+      pfBadge.textContent = "pre-verified 3/3 PASS";
+    } else if (prop && prop.preflight_verdict) {
+      pfBadge.className = "badge amber";
+      pfBadge.textContent = "preflight: " + prop.preflight_verdict;
+    } else {
+      pfBadge.className = "badge wait";
+      pfBadge.textContent = "Preflight: standby";
+    }
+
     var stateBadge = $("#gate-state-badge");
     if (S.state === "DONE") {
       stateBadge.className = "badge pass";
@@ -1894,7 +1927,7 @@
             '<strong class="mono" style="font-size:12.5px">' + esc(r.receipt_id) + "</strong>" +
             '<span class="badge ' + (afterVerdict === "PASS" ? "pass" : "fail") + '">' + esc(afterVerdict) + "</span>" +
           "</div>" +
-          '<div class="rcpt-row"><span>run</span><code>' + esc(r.run_id) + " (" + esc(r.planner_source) + ")</code></div>" +
+          '<div class="rcpt-row"><span>run</span><code>' + esc(r.run_id) + " (" + esc(r.planner_source) + "/" + esc(r.patch_source || "det") + ")</code></div>" +
           '<div class="rcpt-row"><span>prev</span><code>' + esc(shortHash(r.prev_sha256)) + "</code></div>" +
           '<div class="rcpt-row"><span>sha256</span><code class="digest">' + esc(shortHash(r.sha256)) + "</code></div>" +
           '<div class="rcpt-row"><span>diff</span><code>' + esc(shortHash(r.diff_hash)) + "</code></div>" +
@@ -1972,16 +2005,29 @@
   }
 
   /* ---- Action Handlers ---- */
+  $("#target-store-a").addEventListener("click", function () {
+    selectedStore = "A";
+    cacheSig.toggles = null;
+    renderHeaderAndMetrics();
+    refreshToggles();
+  });
+  $("#target-store-b").addEventListener("click", function () {
+    selectedStore = "B";
+    cacheSig.toggles = null;
+    renderHeaderAndMetrics();
+    refreshToggles();
+  });
+
   $("#btn-audit").addEventListener("click", function () {
     setGateCallout("", "");
-    runWithBusy(this, "Auditing Store A (3x)\u2026", function () {
-      return apiPost("/api/audit")
+    runWithBusy(this, "Auditing Store " + selectedStore + " (3x)\u2026", function () {
+      return apiPost("/api/audit?store=" + encodeURIComponent(selectedStore))
         .then(function (res) {
           S = res;
           if (res.status === "clean") {
-            showToast("Clean audit: 0/3 dark patterns detected on Store A.", "ok");
+            showToast("Clean audit: 0/3 dark patterns detected on Store " + selectedStore + ".", "ok");
           } else {
-            showToast("3x proof complete: dark patterns confirmed. Awaiting human SHA-256 approval.", "");
+            showToast("3x proof + preflight complete (" + (res.patch_source || "deterministic") + "). Awaiting human SHA-256 approval.", "");
           }
         })
         .catch(function (err) {
