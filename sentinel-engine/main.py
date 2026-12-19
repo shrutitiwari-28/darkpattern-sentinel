@@ -1,8 +1,10 @@
 """DarkPattern Sentinel orchestrator. Run from sentinel-engine/: uvicorn main:app --port 8001"""
 import asyncio
+from contextlib import asynccontextmanager
 import logging
 import os
 from pathlib import Path
+import time
 from typing import Any
 import uuid
 
@@ -13,8 +15,15 @@ import httpx
 
 import patcher
 import receipts
-from explorer import build_fallback_test_plan, explore_store
-from models import ApproveRequest, utc_now_iso
+from explorer import (
+    build_fallback_test_plan,
+    explore_store,
+    log_startup_models,
+    redact_secrets,
+    resolve_gemini_config,
+    run_planner_selftest,
+)
+from models import ApproveRequest, PlannerDiagnostics, utc_now_iso
 from prover import PlaywrightUnavailableError, run_proof_sync
 from sandbox_server import SandboxServer
 from state_machine import EngineState, engine_state_machine as sm
@@ -27,7 +36,14 @@ NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
 ledger = receipts.ReceiptLedger()
 _busy = asyncio.Lock()
 
-app = FastAPI(title="DarkPattern Sentinel", version="3.0.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await asyncio.to_thread(log_startup_models)
+    yield
+
+
+app = FastAPI(title="DarkPattern Sentinel", version="3.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -62,6 +78,7 @@ def _payload() -> dict[str, Any]:
         "store_url": STORE_URL,
         "sandbox_root": str(patcher.get_sandbox_root()),
         "planner_source": sm.test_plan.planner_source if sm.test_plan else None,
+        "planner_diagnostics": _d(sm.test_plan.planner_diagnostics) if sm.test_plan else None,
         "test_plan": _d(sm.test_plan),
         "initial_proof": _d(sm.initial_proof),
         "proposal": _d(sm.patch_proposal),
@@ -76,12 +93,26 @@ def _payload() -> dict[str, Any]:
     }
 
 
-async def _plan():
+async def _plan(target_store_url: str):
+    t0 = time.perf_counter()
     try:
-        return await asyncio.to_thread(lambda: asyncio.run(explore_store(STORE_URL)))
+        return await asyncio.to_thread(lambda: asyncio.run(explore_store(target_store_url)))
+    except PlaywrightUnavailableError:
+        raise
     except Exception as exc:
-        logger.warning("Explorer thread failed (%s); using scripted fallback plan.", exc)
-        return build_fallback_test_plan(STORE_URL)
+        logger.exception("Explorer execution crashed in _plan for %s", target_store_url)
+        cfg = resolve_gemini_config()
+        diag = PlannerDiagnostics(
+            model=cfg["model"],
+            auth_mode=cfg["auth_mode"],
+            key_present=cfg["key_present"],
+            error_class=exc.__class__.__name__,
+            error_message=redact_secrets(str(exc)),
+            selectors_valid=None,
+            latency_ms=int((time.perf_counter() - t0) * 1000),
+            fallback_reason="api_error",
+        )
+        return build_fallback_test_plan(target_store_url, diagnostics=diag)
 
 
 def _fail_and_reset(exc: Exception) -> None:
@@ -109,6 +140,12 @@ async def health() -> dict[str, Any]:
     }
 
 
+@app.get("/api/planner/selftest")
+async def api_planner_selftest() -> dict[str, Any]:
+    diag = await asyncio.to_thread(run_planner_selftest)
+    return diag.model_dump(mode="json")
+
+
 @app.get("/api/state")
 async def api_state() -> dict[str, Any]:
     return _payload()
@@ -126,7 +163,7 @@ async def api_audit() -> dict[str, Any]:
             run_id = sm.run_id or f"run-{uuid.uuid4().hex[:12]}"
             sm.run_id = run_id
 
-            plan = await _plan()
+            plan = await _plan(STORE_URL)
             sm.test_plan = plan
 
             sm.transition(EngineState.PROVING)

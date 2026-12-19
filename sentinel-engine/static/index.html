@@ -1528,8 +1528,23 @@
 
     var pl = $("#planner-pill");
     var src = S.planner_source;
+    var diag = S.planner_diagnostics || (S.test_plan && S.test_plan.planner_diagnostics) || null;
     pl.className = "pill" + (src === "gemini" ? " gemini" : src === "fallback" ? " fallback" : "");
-    pl.textContent = src ? ("Planner: " + src.toUpperCase()) : "Planner: standby";
+    pl.textContent = src
+      ? ("Planner: " + src.toUpperCase() + (diag && diag.fallback_reason ? " (" + diag.fallback_reason + ")" : ""))
+      : "Planner: standby";
+    if (diag) {
+      var tipParts = [
+        "model=" + (diag.model || "\u2014"),
+        "auth=" + (diag.auth_mode || "\u2014"),
+        "fallback_reason=" + (diag.fallback_reason || "none"),
+        "latency=" + (diag.latency_ms || 0) + "ms"
+      ];
+      if (diag.error_message) tipParts.push("detail=" + diag.error_message);
+      pl.title = tipParts.join(" · ");
+    } else {
+      pl.title = "Hover after audit to inspect planner provenance & fallback_reason";
+    }
 
     var storeBase = S.store_url || "http://127.0.0.1:8000";
     $("#link-cart").href = storeBase + "/cart";

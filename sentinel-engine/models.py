@@ -7,7 +7,22 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 PlannerSource = Literal["gemini", "fallback"]
+FallbackReason = Literal["no_key", "api_error", "invalid_json", "selectors_invalid"]
+AuthMode = Literal["api_key", "vertex"]
 DarkPatternName = Literal["basket_sneaking", "drip_pricing", "false_urgency"]
+
+
+class PlannerDiagnostics(BaseModel):
+    """Provenance and failure diagnostics for Gemini Explorer & /api/planner/selftest."""
+
+    model: str
+    auth_mode: AuthMode
+    key_present: bool
+    error_class: str | None = None
+    error_message: str | None = None
+    selectors_valid: bool | None = None
+    latency_ms: int = 0
+    fallback_reason: FallbackReason | None = None
 
 
 def utc_now_iso() -> str:
@@ -43,6 +58,7 @@ class TestPlan(BaseModel):
     cart_path: str = "/cart"
     checkout_path: str = "/checkout"
     planner_source: PlannerSource
+    planner_diagnostics: PlannerDiagnostics | None = None
     cart_selectors: CartSelectors
     checkout_selectors: CheckoutSelectors
     plan_hash: str = ""
