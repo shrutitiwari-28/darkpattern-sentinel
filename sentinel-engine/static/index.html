@@ -1023,6 +1023,29 @@
   .rcpt-card.bad {
     border-color: var(--vermilion);
     background: var(--vermilion-bg);
+    animation: tactileReject 0.46s var(--ease-out);
+  }
+  .rcpt-card.unlinked {
+    border-color: var(--amber);
+    border-style: dashed;
+    background: var(--amber-bg);
+  }
+  .hash-compare {
+    margin-top: 4px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--vermilion-bd);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font: 500 10px/1.35 var(--mono);
+  }
+  .hash-compare b {
+    display: block;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    color: var(--mute);
   }
 
   .rcpt-row {
@@ -1251,6 +1274,7 @@
       </div>
       <div class="meta-Cluster">
         <span class="badge pass" id="chain-badge">Chain Verified</span>
+        <button type="button" class="btn btn-mini" id="btn-restore-tamper" style="display:none">Restore view</button>
         <button type="button" class="btn btn-mini" id="btn-verify-latest">Verify latest receipt</button>
         <button type="button" class="link-btn" id="toggle-chain-btn">Hide ledger</button>
       </div>
@@ -1323,6 +1347,7 @@
   var toggles = null;
   var storeReachable = false;
   var selectedStore = "A";
+  var tamperOverlay = null;
   var busy = false;
   var ribbonPaused = false;
   var cacheSig = {};
@@ -1897,10 +1922,18 @@
     var chain = S.chain || { valid: true, count: 0, errors: [] };
     var list = S.receipts || [];
     var badge = $("#chain-badge");
-    badge.className = "badge " + (chain.valid ? "pass" : "fail");
-    badge.textContent = chain.valid
-      ? ("Chain Verified \u00b7 " + chain.count + (chain.count === 1 ? " receipt" : " receipts"))
-      : ("Chain Tampered \u00b7 " + (chain.errors[0] || "hash mismatch"));
+    var restoreBtn = $("#btn-restore-tamper");
+    restoreBtn.style.display = tamperOverlay ? "inline-flex" : "none";
+
+    if (tamperOverlay) {
+      badge.className = "badge fail";
+      badge.textContent = "Simulated Tamper at #" + (tamperOverlay.broken_at + 1) + " (Real Ledger Valid)";
+    } else {
+      badge.className = "badge " + (chain.valid ? "pass" : "fail");
+      badge.textContent = chain.valid
+        ? ("Chain Verified \u00b7 " + chain.count + (chain.count === 1 ? " receipt" : " receipts"))
+        : ("Chain Tampered \u00b7 " + (chain.errors[0] || "hash mismatch"));
+    }
 
     $("#btn-verify-latest").disabled = list.length === 0;
 
@@ -1917,26 +1950,87 @@
         '<div class="rcpt-row"><span>sha256</span><code>' + "0".repeat(12) + "\u2026</code></div>" +
       "</div>";
 
+    var unlinkedSet = {};
+    if (tamperOverlay && Array.isArray(tamperOverlay.downstream_unlinked)) {
+      tamperOverlay.downstream_unlinked.forEach(function (uIdx) { unlinkedSet[uIdx] = true; });
+    }
+
     list.forEach(function (r, idx) {
-      var isBad = !!badLines[idx + 1];
+      var isTamperedTarget = tamperOverlay && tamperOverlay.broken_at === idx;
+      var isUnlinked = !!unlinkedSet[idx];
+      var isBad = !!badLines[idx + 1] || isTamperedTarget;
       var afterVerdict = (r.after_proof && r.after_proof.verdict) || "PASS";
+
+      var cardCls = "rcpt-card" + (isBad ? " bad" : isUnlinked ? " unlinked" : "");
+      var topBadge = isTamperedTarget
+        ? '<span class="badge fail">TAMPERED</span>'
+        : isUnlinked
+          ? '<span class="badge amber">UNLINKED</span>'
+          : '<span class="badge ' + (afterVerdict === "PASS" ? "pass" : "fail") + '">' + esc(afterVerdict) + "</span>";
+
+      var sideBySideHtml = "";
+      if (isTamperedTarget) {
+        sideBySideHtml =
+          '<div class="hash-compare">' +
+            '<div><b>Stored SHA-256</b><span style="color:var(--ink)">' + esc(shortHash(tamperOverlay.stored_sha256)) + "</span></div>" +
+            '<div><b>Recomputed</b><span style="color:var(--vermilion)">' + esc(shortHash(tamperOverlay.recomputed_sha256)) + "</span></div>" +
+          "</div>";
+      }
+
+      var tamperBtnHtml = S.tamper_demo_enabled
+        ? ('<button type="button" class="btn btn-mini btn-vermilion-ghost tamper-rcpt-btn" data-idx="' + idx + '" style="margin-top:4px;justify-content:center">Tamper with receipt #' + (idx + 1) + "</button>")
+        : "";
+
       html +=
-        '<div class="chain-arrow" aria-hidden="true">&rarr;</div>' +
-        '<article class="rcpt-card' + (isBad ? " bad" : "") + '">' +
+        '<div class="chain-arrow" aria-hidden="true">' + (isUnlinked ? "\u21af" : "&rarr;") + "</div>" +
+        '<article class="' + cardCls + '" style="' + (isTamperedTarget ? "width:320px" : "") + '">' +
           '<div style="display:flex;justify-content:space-between;align-items:center">' +
             '<strong class="mono" style="font-size:12.5px">' + esc(r.receipt_id) + "</strong>" +
-            '<span class="badge ' + (afterVerdict === "PASS" ? "pass" : "fail") + '">' + esc(afterVerdict) + "</span>" +
+            topBadge +
           "</div>" +
           '<div class="rcpt-row"><span>run</span><code>' + esc(r.run_id) + " (" + esc(r.planner_source) + "/" + esc(r.patch_source || "det") + ")</code></div>" +
           '<div class="rcpt-row"><span>prev</span><code>' + esc(shortHash(r.prev_sha256)) + "</code></div>" +
           '<div class="rcpt-row"><span>sha256</span><code class="digest">' + esc(shortHash(r.sha256)) + "</code></div>" +
           '<div class="rcpt-row"><span>diff</span><code>' + esc(shortHash(r.diff_hash)) + "</code></div>" +
           '<div class="rcpt-row"><span>proofs</span><code>' + esc((r.before_proof_hash || "").slice(0, 6)) + "&rarr;" + esc((r.after_proof_hash || "").slice(0, 6)) + "</code></div>" +
+          sideBySideHtml +
+          tamperBtnHtml +
         "</article>";
     });
 
     $("#chain-track").innerHTML = html;
   }
+
+  $("#chain-track").addEventListener("click", function (ev) {
+    var btn = ev.target.closest(".tamper-rcpt-btn");
+    if (!btn) return;
+    var idx = Number(btn.dataset.idx || 0);
+    apiPost("/api/demo/tamper", { index: idx, field: "diff_hash" })
+      .then(function (res) {
+        tamperOverlay = res;
+        cacheSig.receipts = null;
+        renderReceipts();
+        var box = $("#verify-readout");
+        box.className = "well verify-readout mono show";
+        box.innerHTML =
+          '<strong style="color:var(--vermilion)">TAMPER DETECTED on Temp Copy (Receipt #' + (res.broken_at + 1) + ")</strong> &mdash; Real ledger untouched<br/>" +
+          "stored_sha256:       " + esc(res.stored_sha256) + "<br/>" +
+          "recomputed_sha256:   " + esc(res.recomputed_sha256) + "<br/>" +
+          "downstream_unlinked: " + esc(JSON.stringify(res.downstream_unlinked));
+        showToast("Tamper detected at receipt #" + (res.broken_at + 1) + "; real ledger remains intact.", "bad");
+      })
+      .catch(function (err) {
+        showToast("Tamper demo failed: " + err.message, "bad");
+      });
+  });
+
+  $("#btn-restore-tamper").addEventListener("click", function () {
+    tamperOverlay = null;
+    cacheSig.receipts = null;
+    $("#verify-readout").className = "well verify-readout mono";
+    renderReceipts();
+    showToast("Restored live verified receipt ledger view.", "ok");
+  });
 
   $("#toggle-chain-btn").addEventListener("click", function () {
     var open = $("#chain-drawer").classList.toggle("open");
@@ -1969,7 +2063,7 @@
     renderStepper();
     if (changed("proofs", [S.initial_proof, S.re_proof])) renderProofCards();
     if (changed("gate", [S.proposal, S.state, busy, S.allowlist])) renderGate();
-    if (changed("receipts", [S.chain, S.receipts])) renderReceipts();
+    if (changed("receipts", [S.chain, S.receipts, S.tamper_demo_enabled, tamperOverlay])) renderReceipts();
     if (changed("ribbon", [S.state, S.initial_proof, S.re_proof, S.proposal, S.chain, toggles])) {
       buildRibbonCards();
     }

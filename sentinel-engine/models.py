@@ -153,6 +153,15 @@ class PatchProposal(BaseModel):
             self.diff_lines = len(self.unified_diff.splitlines())
 
 
+class TamperDemoRequest(BaseModel):
+    """Payload for POST /api/demo/tamper (mutates a temp copy only)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    index: int = 0
+    field: str = "diff_hash"
+
+
 class ApproveRequest(BaseModel):
     """Human approval gate payload accepting diff_hash (and legacy aliases) without 422 errors."""
 

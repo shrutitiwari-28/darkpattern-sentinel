@@ -24,7 +24,7 @@ from explorer import (
     resolve_gemini_config,
     run_planner_selftest,
 )
-from models import ApproveRequest, PlannerDiagnostics, utc_now_iso
+from models import ApproveRequest, PlannerDiagnostics, TamperDemoRequest, utc_now_iso
 from prover import PlaywrightUnavailableError, run_proof_sync
 from sandbox_server import SandboxServer
 from state_machine import EngineState, engine_state_machine as sm
@@ -109,6 +109,7 @@ def _payload() -> dict[str, Any]:
         "receipts": loaded_receipts,
         "rejection_count": sm.rejection_count,
         "allowlist": list(patcher.PATCH_ALLOWLIST),
+        "tamper_demo_enabled": os.getenv("ENABLE_TAMPER_DEMO", "").strip() == "1",
         "chain": chain,
         "chain_valid": chain["valid"],
     }
@@ -343,6 +344,27 @@ async def api_receipts() -> dict[str, Any]:
         "chain": chain,
         "receipts": [_d(r) for r in receipts.load_receipts(ledger.path)],
     }
+
+
+@app.post("/api/demo/tamper")
+async def api_demo_tamper(req: TamperDemoRequest) -> dict[str, Any]:
+    if os.getenv("ENABLE_TAMPER_DEMO", "").strip() != "1":
+        raise HTTPException(
+            status_code=403,
+            detail="Tamper demo is disabled. Set ENABLE_TAMPER_DEMO=1 to enable non-destructive tamper simulation.",
+        )
+    try:
+        result = await asyncio.to_thread(
+            receipts.simulate_tamper,
+            ledger.path,
+            req.index,
+            req.field,
+        )
+        return result
+    except IndexError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.get("/verify-receipt/{receipt_id}")

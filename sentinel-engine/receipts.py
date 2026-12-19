@@ -79,8 +79,83 @@ def verify_chain(path: Path | str | None = None) -> dict:
             if (r.before_proof.proof_hash != r.before_proof_hash or r.after_proof.proof_hash != r.after_proof_hash
                     or r.before_proof.plan_hash != r.plan_hash):
                 errors.append(f"line {n}: embedded proof/plan hash mismatch")
-            prev = r.sha256
+            prev = receipt_digest(r)
     return {"valid": not errors, "count": count, "head": prev, "errors": errors}
+
+
+def simulate_tamper(
+    path: Path | str | None = None,
+    index: int = 0,
+    field: str = "diff_hash",
+) -> dict:
+    """Copy ledger to a temp file, mutate one field of receipt `index`, verify the copy, and delete temp file."""
+    import shutil
+    import tempfile
+
+    src = Path(path or LEDGER_PATH)
+    if not src.exists():
+        raise ValueError("No receipts exist in ledger yet; complete at least one audit & approval first.")
+
+    lines = [ln for ln in src.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if not lines:
+        raise ValueError("Receipt ledger is empty.")
+
+    target_idx = len(lines) + index if index < 0 else index
+    if target_idx < 0 or target_idx >= len(lines):
+        raise IndexError(f"Receipt index {index} out of range (0..{len(lines) - 1}).")
+
+    allowed_mutations = {
+        "diff_hash",
+        "plan_hash",
+        "before_proof_hash",
+        "after_proof_hash",
+        "approved_at",
+        "run_id",
+        "planner_source",
+    }
+    if field not in allowed_mutations:
+        raise ValueError(f"Unsupported tamper field {field!r}; choose from {sorted(allowed_mutations)}.")
+
+    fd, tmp_name = tempfile.mkstemp(prefix="sentinel-tamper-", suffix=".jsonl")
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        shutil.copyfile(src, tmp_path)
+        copy_lines = [ln for ln in tmp_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        target_obj = json.loads(copy_lines[target_idx])
+        stored_sha256 = str(target_obj.get("sha256", ""))
+
+        if field in ("diff_hash", "plan_hash", "before_proof_hash", "after_proof_hash"):
+            orig_val = str(target_obj.get(field, ""))
+            suffix = "ffff" if not orig_val.endswith("ffff") else "0000"
+            target_obj[field] = (orig_val[:60] if len(orig_val) >= 60 else orig_val.ljust(60, "0")) + suffix
+        elif field == "approved_at":
+            target_obj[field] = "1999-12-31T23:59:59+00:00"
+        elif field == "planner_source":
+            target_obj[field] = "gemini" if target_obj.get(field) == "fallback" else "fallback"
+        elif field == "run_id":
+            target_obj[field] = f"{target_obj.get('run_id', 'run')}-tampered"
+
+        copy_lines[target_idx] = json.dumps(target_obj, separators=(",", ":"))
+        tmp_path.write_text("\n".join(copy_lines) + "\n", encoding="utf-8")
+
+        tampered_receipt = Receipt.model_validate(target_obj)
+        recomputed_sha256 = receipt_digest(tampered_receipt)
+        chain_check = verify_chain(tmp_path)
+        downstream_indices = list(range(target_idx + 1, len(copy_lines)))
+
+        return {
+            "valid": chain_check["valid"],
+            "broken_at": target_idx,
+            "tampered_field": field,
+            "stored_sha256": stored_sha256,
+            "recomputed_sha256": recomputed_sha256,
+            "downstream_unlinked": downstream_indices,
+            "downstream_count": len(downstream_indices),
+            "copy_errors": chain_check["errors"],
+        }
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 class ReceiptLedger:
