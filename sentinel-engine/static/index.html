@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DarkPattern Sentinel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{--bg:#07090F;--ink:#E6E9F2;--mute:#8A92A6;--lime:#A3E635;--cyan:#38BDF8;--ind:#6366F1;--amb:#F59E0B;--red:#EF4444;--glass:rgba(255,255,255,.03);--bd:rgba(255,255,255,.08)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 520px at 12% -8%,rgba(99,102,241,.24),transparent 60%),radial-gradient(800px 480px at 92% 6%,rgba(139,92,246,.15),transparent 60%),radial-gradient(700px 400px at 50% 115%,rgba(56,189,248,.09),transparent 60%)}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 90px;display:grid;gap:18px}
+.glass{background:var(--glass);border:1px solid var(--bd);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.rv{opacity:0;transform:translateY(10px);animation:rv .6s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i,0)*80ms)}
+@keyframes rv{to{opacity:1;transform:none}}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;margin:0;letter-spacing:-.02em}
+h2{font-size:16px;font-weight:700}h3{font-size:15px;font-weight:700}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+/* hero */
+.hero{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding:20px 24px}
+.brand{display:flex;align-items:center;gap:14px}
+.shield{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.shield::after{content:"";position:absolute;inset:0;border-radius:14px;border:1.5px solid var(--cyan);animation:ring 2.4s ease-out infinite}
+.shield svg{width:26px;height:26px;stroke:var(--cyan);fill:rgba(56,189,248,.1);stroke-width:1.7}
+@keyframes ring{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.45);opacity:0}}
+.hero h1{font-size:24px;font-weight:800}
+.right{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid var(--bd);background:var(--glass);font-size:12px;color:var(--ink);text-decoration:none;white-space:nowrap}
+a.pill:hover{border-color:rgba(255,255,255,.22)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mute)}
+.on .dot{background:var(--lime);box-shadow:0 0 8px var(--lime)}.off .dot{background:var(--red)}
+.gem{color:var(--cyan);border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.08)}
+.fb{color:var(--amb);border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08)}
+/* stepper */
+.pipe{padding:26px 24px 20px}
+.stp{position:relative;display:grid;grid-template-columns:repeat(6,1fr)}
+.rail{position:absolute;top:19px;left:8.333%;right:8.333%;height:2px;background:var(--bd);border-radius:2px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--ind),var(--cyan),var(--lime));border-radius:2px;box-shadow:0 0 12px rgba(56,189,248,.6);transition:width .9s cubic-bezier(.4,0,.2,1)}
+.st{--c:var(--cyan);display:grid;justify-items:center;gap:10px;position:relative;color:var(--mute);text-align:center;font-size:12px}
+.nd{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#0C1019;border:1.5px solid var(--bd);font:500 12px "JetBrains Mono",monospace;transition:.4s}
+.nd svg{display:none;width:18px;height:18px;fill:none;stroke:#07090F;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.st.done .nd{background:var(--lime);border-color:var(--lime);box-shadow:0 0 16px rgba(163,230,53,.4)}
+.st.done .nd span{display:none}.st.done .nd svg{display:block}
+.st.done .nd path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw .5s .15s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.st.done{color:var(--ink)}
+.st.act{color:var(--c)}.st.act .nd{border-color:var(--c);color:var(--c);box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.st.act .nd::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--c);animation:ring 1.6s ease-out infinite}
+.st.amb{--c:var(--amb)}
+/* actions */
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:16px 20px}
+.btns{display:flex;gap:10px;align-items:center}
+.btn{font:600 13px Inter,sans-serif;border-radius:11px;padding:10px 18px;border:1px solid var(--bd);background:var(--glass);color:var(--ink);cursor:pointer;transition:.2s}
+.btn:hover:not(:disabled){border-color:rgba(255,255,255,.25)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.sw:focus-visible,.tg:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn.pri{background:linear-gradient(135deg,var(--ind),#3B82F6 60%,var(--cyan));border-color:transparent;color:#fff;box-shadow:0 8px 24px -8px rgba(99,102,241,.7)}
+.hint{color:var(--mute);font-size:13px;flex:1;min-width:220px}
+.stats{display:flex;gap:22px}
+.stat b{display:block;font:600 20px "JetBrains Mono",monospace}.stat span{color:var(--mute);font-size:12px}
+/* grid */
+.two{display:grid;grid-template-columns:300px 1fr;gap:18px}
+@media(max-width:900px){.two{grid-template-columns:1fr}.stp{font-size:10px}}
+.panel{padding:20px}
+.tgl{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bd)}
+.tgl:first-of-type{margin-top:12px}
+.tgl small{display:block;color:var(--mute);font-size:12px}
+.sw{position:relative;width:42px;height:24px;border-radius:999px;border:0;background:rgba(255,255,255,.12);cursor:pointer;transition:.25s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.25s}
+.sw[aria-checked=true]{background:var(--red);box-shadow:0 0 12px rgba(239,68,68,.5)}.sw[aria-checked=true]::after{transform:translateX(18px)}
+.sw:disabled{opacity:.4;cursor:not-allowed}
+.proofs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:1100px){.proofs{grid-template-columns:1fr}}
+.pc{padding:18px;display:grid;gap:12px;align-content:start;transition:border-color .4s,box-shadow .4s}
+.pc.fail{border-color:rgba(239,68,68,.4);box-shadow:0 0 40px -20px var(--red)}.pc.pass{border-color:rgba(163,230,53,.35);box-shadow:0 0 40px -20px var(--lime)}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.badge{font:600 11px "JetBrains Mono",monospace;padding:3px 9px;border-radius:7px;letter-spacing:.04em}
+.badge.fail{color:var(--red);background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4)}
+.badge.pass{color:var(--lime);background:rgba(163,230,53,.1);border:1px solid rgba(163,230,53,.4)}
+.badge.wait{color:var(--mute);border:1px solid var(--bd)}
+.dots{display:flex;align-items:center;gap:8px}
+.d{width:12px;height:12px;border-radius:50%;background:transparent;border:1.5px solid var(--bd);animation:pop .4s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--k)*140ms)}
+.d.bad{background:var(--red);border-color:var(--red);box-shadow:0 0 10px var(--red)}.d.ok{background:var(--lime);border-color:var(--lime);box-shadow:0 0 10px var(--lime)}
+@keyframes pop{from{transform:scale(0)}}
+.dots b{margin-left:6px;font:600 13px "JetBrains Mono",monospace}
+.hl{font:600 17px "JetBrains Mono",monospace;color:var(--amb);min-height:26px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:400 11px "JetBrains Mono",monospace;color:var(--mute);border:1px solid var(--bd);border-radius:6px;padding:2px 7px}
+.after{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px dashed var(--bd);color:var(--mute);font-size:12px}
+/* diff gate */
+.gh{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.hash{display:inline-flex;align-items:center;gap:8px;font:500 12px "JetBrains Mono",monospace;padding:6px 10px;border-radius:9px;border:1px solid rgba(99,102,241,.5);background:rgba(99,102,241,.1);color:#C7CBFF;cursor:pointer;max-width:100%}
+.hash span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lock{color:var(--lime);border-color:rgba(163,230,53,.35)}
+.drawer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.4,0,.2,1)}.drawer.open{grid-template-rows:1fr}
+.drawer>div{overflow:hidden}
+.code{margin-top:14px;border:1px solid var(--bd);border-radius:12px;background:rgba(0,0,0,.35);overflow:auto;max-height:380px;font:400 12px/1.7 "JetBrains Mono",monospace}
+.ln{padding:0 14px;white-space:pre;min-width:max-content}
+.ln.ad{background:rgba(163,230,53,.1);color:#C6F26B}.ln.rm{background:rgba(239,68,68,.12);color:#FF9A9A}.ln.hk{color:var(--cyan);background:rgba(56,189,248,.06)}.ln.fh{color:var(--ink);font-weight:500;background:rgba(255,255,255,.05)}.ln.cx{color:var(--mute)}
+.tg{background:none;border:0;color:var(--cyan);font:600 13px Inter,sans-serif;cursor:pointer;padding:0}
+.cta{position:relative;overflow:hidden;font:700 14px Inter,sans-serif;padding:13px 22px;border-radius:12px;border:0;color:#0A1004;background:var(--lime);cursor:pointer;transition:.25s}
+.cta:not(:disabled){animation:glow 2.2s ease-in-out infinite}
+.cta:not(:disabled)::before{content:"";position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:sweep 2.6s infinite}
+.cta:disabled{background:rgba(255,255,255,.06);color:var(--mute);cursor:not-allowed}
+@keyframes glow{50%{box-shadow:0 0 28px rgba(163,230,53,.55)}}
+@keyframes sweep{to{left:120%}}
+.note{margin:12px 0 0;color:var(--mute);font-size:13px}
+/* chain */
+.chain{display:flex;gap:6px;align-items:stretch;overflow-x:auto;padding:16px 2px 6px}
+.rc{flex:none;width:250px;border:1px solid var(--bd);border-radius:12px;padding:12px;display:grid;gap:6px;background:rgba(255,255,255,.02)}
+.rc.bad{border-color:var(--red);box-shadow:0 0 18px -6px var(--red)}.rc.gen{opacity:.6}
+.hr{display:flex;justify-content:space-between;gap:8px;font:400 11px "JetBrains Mono",monospace;color:var(--mute)}.hr code{color:var(--ink)}.hr .h{color:var(--lime)}.rc.bad .h{color:var(--red)}
+.lk{align-self:center;color:var(--ind);font-size:18px;flex:none}
+.okb{color:var(--lime);border-color:rgba(163,230,53,.4);background:rgba(163,230,53,.08)}.nok{color:var(--red);border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.1)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;max-width:90vw;padding:11px 18px;border-radius:12px;background:#1A1020;border:1px solid var(--red);color:#FFD0D0;font-size:13px;transition:.35s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="glass hero rv" style="--i:0">
+    <div class="brand">
+      <div class="shield"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.6-3.2 8-8 9-4.8-1-8-4.4-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none"/></svg></div>
+      <div><h1>DarkPattern Sentinel</h1><p class="sub">Deterministic proof of dark patterns, human-approved fixes, tamper-evident receipts.</p></div>
+    </div>
+    <div class="right">
+      <span class="pill off" id="eng"><i class="dot"></i><span>Engine offline</span></span>
+      <span class="pill wait" id="planner">Planner: none yet</span>
+      <a class="pill" id="lc" target="_blank" rel="noopener">Store A cart</a>
+      <a class="pill" id="lk" target="_blank" rel="noopener">Checkout</a>
+      <a class="pill" id="la" target="_blank" rel="noopener">Admin</a>
+    </div>
+  </header>
+
+  <section class="glass pipe rv" style="--i:1"><div class="stp" id="stp"><div class="rail"><div class="fill" id="fill"></div></div></div></section>
+
+  <section class="glass bar rv" style="--i:2">
+    <div class="btns">
+      <button class="btn pri" id="run">Run audit</button>
+      <button class="btn" id="reset">Reset</button>
+    </div>
+    <div class="hint" id="hint"></div>
+    <div class="stats">
+      <div class="stat"><b id="s1">0</b><span>Patterns failing</span></div>
+      <div class="stat"><b id="s2">0</b><span>Diff lines</span></div>
+      <div class="stat"><b id="s3">0</b><span>Receipts</span></div>
+      <div class="stat"><b id="s4">0</b><span>Rejected approvals</span></div>
+    </div>
+  </section>
+
+  <div class="two rv" style="--i:3">
+    <section class="glass panel">
+      <h2>Judge's challenge</h2><p class="sub">Flip Store A's dark patterns live, then run the audit.</p>
+      <div id="tgls"></div>
+      <p class="note" id="tnote"></p>
+    </section>
+    <section>
+      <div class="proofs" id="proofs"></div>
+    </section>
+  </div>
+
+  <section class="glass panel rv" style="--i:4">
+    <div class="gh">
+      <div><h2>Human approval gate</h2><p class="sub" id="gsub">No patch proposed yet.</p></div>
+      <div class="right">
+        <span class="pill lock" id="lockp">&#128274; 3 files locked</span>
+        <span class="hash" id="hash" title="Click to copy" role="button" tabindex="0"><b>SHA-256</b><span id="hv">pending</span></span>
+      </div>
+    </div>
+    <div class="drawer" id="drw"><div><div class="code" id="code"></div></div></div>
+    <div class="gh" style="margin-top:14px">
+      <button class="tg" id="tgd">Show unified diff</button>
+      <button class="cta" id="approve" disabled>Approve SHA-256 &amp; Apply Patch</button>
+    </div>
+    <p class="note" id="gnote"></p>
+  </section>
+
+  <section class="glass panel rv" style="--i:5">
+    <div class="gh">
+      <div><h2>Receipt chain</h2><p class="sub">Each receipt commits to the previous one, the plan, both proofs and the approved diff.</p></div>
+      <div class="right"><span class="pill" id="cv"></span><button class="tg" id="tgc">Hide chain</button></div>
+    </div>
+    <div class="drawer open" id="cdr"><div><div class="chain" id="chain"></div></div></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var STEPS = ["IDLE", "EXPLORING", "PROVING", "AWAITING_APPROVAL", "RE_PROVING", "DONE"];
+  var LABELS = ["Idle", "Exploring", "Proving", "Awaiting approval", "Re-proving", "Done"];
+  var PATTERNS = [
+    ["basket_sneaking", "Basket sneaking", "Paid add-on pre-ticked in the cart"],
+    ["drip_pricing", "Drip pricing", "Fee first shown at checkout"],
+    ["false_urgency", "False urgency", "Countdown that resets on reload"]
+  ];
+  var S = null, busy = false, sig = {}, lastCount = -1, receipts = [], toggles = null, storeUp = false;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function short(h) { return h ? h.slice(0, 8) + "\u2026" + h.slice(-6) : "\u2014"; }
+  function api(path, opt) {
+    return fetch(path, opt).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : r.statusText);
+        return j;
+      });
+    });
+  }
+  function post(path, body) { return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); }
+  function toast(msg) { var t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove("show"); }, 5200); }
+  function changed(k, v) { var s = JSON.stringify(v); if (sig[k] === s) return false; sig[k] = s; return true; }
+  function tween(el, to) {
+    var from = +el.dataset.v || 0, t0 = performance.now(); el.dataset.v = to;
+    (function f(t) { var k = Math.min(1, (t - t0) / 600); el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
+  }
+
+  /* ---- stepper ---- */
+  $("#stp").insertAdjacentHTML("beforeend", STEPS.map(function (s, i) {
+    return '<div class="st" data-s="' + s + '"><div class="nd"><span>' + (i + 1) + '</span><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></div><div>' + LABELS[i] + "</div></div>";
+  }).join(""));
+  function renderStepper() {
+    var idx = STEPS.indexOf(S.state), done = S.state === "DONE";
+    document.querySelectorAll(".st").forEach(function (el, i) {
+      el.classList.toggle("done", done || i < idx);
+      el.classList.toggle("act", !done && i === idx);
+      el.classList.toggle("amb", STEPS[i] === "AWAITING_APPROVAL");
+    });
+    $("#fill").style.width = (done ? 100 : idx / 5 * 100) + "%";
+  }
+
+  /* ---- hero + hints ---- */
+  var HINTS = {
+    IDLE: "Run an audit. Gemini plans the tests, Playwright proves them in 3 fresh browsers.",
+    EXPLORING: "Planning the test run and validating selectors against the live store\u2026",
+    PROVING: "Running the same checks in 3 fresh browser contexts. No LLM judging.",
+    AWAITING_APPROVAL: "Review the diff. Nothing is applied until you approve its exact SHA-256.",
+    RE_PROVING: "Patch applied in the sandbox. Re-proving against the patched pages\u2026",
+    DONE: "Fixed and re-proven. The receipt is chained below. Reset to audit again."
+  };
+  function renderHero() {
+    var up = !S._off;
+    $("#eng").className = "pill " + (up ? "on" : "off");
+    $("#eng span").textContent = up ? "Engine online \u00b7 " + S.state : "Engine offline";
+    var p = S.planner_source;
+    $("#planner").className = "pill " + (p === "gemini" ? "gem" : p === "fallback" ? "fb" : "wait");
+    $("#planner").textContent = p ? "Planner: " + p.toUpperCase() : "Planner: none yet";
+    var u = S.store_url || "";
+    $("#lc").href = u + "/cart"; $("#lk").href = u + "/checkout"; $("#la").href = u + "/admin";
+    $("#hint").textContent = HINTS[S.state] || "";
+    $("#run").disabled = busy || S.state !== "IDLE";
+    $("#reset").disabled = busy && S.state === "IDLE";
+  }
+
+  /* ---- proof matrix ---- */
+  function flat(o, out, d, key) {
+    out = out || {}; d = d || 0;
+    if (o == null) return out;
+    if (Array.isArray(o)) return flat(o[0], out, d, key);
+    if (typeof o === "object") { if (d < 3) for (var k in o) flat(o[k], out, d + 1, k); }
+    else if (key && !(key in out)) out[key] = o;
+    return out;
+  }
+  function headline(p, f) {
+    var keys = Object.keys(f);
+    var find = function () { var re = arguments; return keys.filter(function (k) { return Array.prototype.every.call(re, function (r) { return r.test(k); }); })[0]; };
+    var m = function (x) { return typeof x === "number" ? "$" + x.toFixed(2) : x; };
+    if (p === "drip_pricing") { var a = find(/cart/i, /total/i), b = find(/checkout/i, /total/i); if (a && b) return [m(f[a]) + " \u2192 " + m(f[b]), [a, b]]; }
+    if (p === "false_urgency") { var ks = keys.filter(function (k) { return /timer|second|remain|reload|initial/i.test(k); }); if (ks.length >= 2) return [f[ks[0]] + " \u2192 " + f[ks[1]], ks.slice(0, 2)]; }
+    if (p === "basket_sneaking") { var c = find(/checked|preselect|default/i); if (c) return [c.replace(/_/g, " ") + ": " + f[c], [c]]; }
+    return ["", []];
+  }
+  function votes(v) {
+    if (!v) return "";
+    var n = v.context_verdicts.filter(function (x) { return x === v.detected; }).length;
+    return v.agreement_count && /\d/.test(v.agreement_count) ? v.agreement_count : n + "/3";
+  }
+  function renderProofs() {
+    var init = S.initial_proof, re = S.re_proof;
+    $("#proofs").innerHTML = PATTERNS.map(function (pt) {
+      var v = init && init.verdicts && init.verdicts[pt[0]], r = re && re.verdicts && re.verdicts[pt[0]];
+      var cls = v ? (v.verdict === "FAIL" ? "fail" : "pass") : "";
+      var dots = (v ? v.context_verdicts : [null, null, null]).map(function (c, i) {
+        return '<i class="d ' + (c === null ? "" : c ? "bad" : "ok") + '" style="--k:' + i + '"></i>';
+      }).join("");
+      var f = v ? flat(v.evidence) : {}, h = v ? headline(pt[0], f) : ["", []];
+      var chips = Object.keys(f).filter(function (k) { return h[1].indexOf(k) < 0; }).slice(0, 4).map(function (k) {
+        return '<span class="chip">' + esc(k.replace(/_/g, " ")) + " " + esc(String(f[k]).slice(0, 18)) + "</span>";
+      }).join("");
+      var after = r ? '<div class="after"><span class="badge ' + (r.verdict === "PASS" ? "pass" : "fail") + '">' + r.verdict + '</span><span class="mono">' + votes(r) + "</span> after patch</div>" : "";
+      return '<article class="glass pc ' + cls + '"><div class="ph"><div><h3>' + pt[1] + '</h3><p class="sub">' + pt[2] + '</p></div><span class="badge ' + (v ? cls : "wait") + '">' + (v ? v.verdict : "WAITING") + "</span></div>" +
+        '<div class="dots">' + dots + "<b>" + (v ? votes(v) : "0/3") + '</b></div><div class="hl">' + esc(h[0]) + '</div><div class="chips">' + chips + "</div>" + after + "</article>";
+    }).join("");
+  }
+
+  /* ---- toggles ---- */
+  function renderToggles() {
+    $("#tgls").innerHTML = PATTERNS.map(function (pt) {
+      var on = toggles ? !!toggles[pt[0]] : false;
+      return '<div class="tgl"><div><b>' + pt[1] + '</b><small>' + (toggles ? (on ? "Dark pattern live" : "Clean") : "\u2014") + '</small></div><button class="sw" role="switch" aria-label="' + pt[1] + '" aria-checked="' + on + '" data-p="' + pt[0] + '"' + (toggles && !busy ? "" : " disabled") + "></button></div>";
+    }).join("");
+    $("#tnote").textContent = storeUp ? "Changes apply to Store A instantly." : "Store A is not reachable on " + ((S && S.store_url) || "port 8000") + ".";
+  }
+  function loadToggles() {
+    return api("/api/toggles").then(function (j) { toggles = j.toggles || j; storeUp = true; }).catch(function () { toggles = null; storeUp = false; }).then(function () { if (changed("tg", [toggles, storeUp, busy])) renderToggles(); });
+  }
+  $("#tgls").addEventListener("click", function (e) {
+    var b = e.target.closest(".sw"); if (!b || !toggles) return;
+    var next = {}; PATTERNS.forEach(function (p) { next[p[0]] = !!toggles[p[0]]; });
+    next[b.dataset.p] = !next[b.dataset.p];
+    post("/api/toggles", next).then(function (j) { toggles = (j && (j.toggles || j)) || next; if (typeof toggles[b.dataset.p] !== "boolean") toggles = next; sig.tg = null; renderToggles(); }).catch(function (x) { toast(x.message); });
+  });
+
+  /* ---- approval gate ---- */
+  function diffHTML(d) {
+    return d.split("\n").map(function (l) {
+      if (!l) return "";
+      var c = /^(\+\+\+|---) /.test(l) ? "fh" : l[0] === "+" ? "ad" : l[0] === "-" ? "rm" : l[0] === "@" ? "hk" : "cx";
+      return '<div class="ln ' + c + '">' + esc(l) + "</div>";
+    }).join("");
+  }
+  function renderGate() {
+    var p = S.proposal;
+    $("#lockp").textContent = "\uD83D\uDD12 " + (S.allowlist || []).length + " files locked";
+    $("#lockp").title = (S.allowlist || []).join("\n");
+    $("#hv").textContent = p ? p.diff_hash : "pending";
+    $("#gsub").textContent = p ? p.files_touched.length + " allowlisted file" + (p.files_touched.length === 1 ? "" : "s") + " \u00b7 " + p.diff_bytes + " bytes \u00b7 attempt " + p.attempt : "No patch proposed yet.";
+    $("#code").innerHTML = p ? diffHTML(p.unified_diff) : "";
+    var ok = S.state === "AWAITING_APPROVAL" && !busy;
+    $("#approve").disabled = !ok;
+    $("#gnote").textContent = S.state === "DONE" ? "Applied inside the sandbox. Re-proof verdict: " + (S.re_proof ? S.re_proof.verdict : "\u2014") + "."
+      : p ? "Approving sends exactly this hash. If the diff changes by one byte, the engine refuses it." : "";
+    if (S.state === "AWAITING_APPROVAL") $("#drw").classList.add("open"), $("#tgd").textContent = "Hide unified diff";
+  }
+  $("#tgd").onclick = function () { var o = $("#drw").classList.toggle("open"); this.textContent = o ? "Hide unified diff" : "Show unified diff"; };
+  $("#hash").onclick = function () {
+    var h = S && S.proposal && S.proposal.diff_hash; if (!h) return;
+    navigator.clipboard.writeText(h).then(function () { var s = $("#hv"); s.textContent = "copied"; setTimeout(function () { s.textContent = h; }, 900); });
+  };
+
+  /* ---- receipt chain ---- */
+  function renderChain() {
+    var c = S.chain || { valid: true, count: 0, errors: [] }, bad = {};
+    (c.errors || []).forEach(function (e) { var m = /line (\d+)/.exec(e); if (m) bad[m[1]] = 1; });
+    var cv = $("#cv");
+    cv.className = "pill " + (c.valid ? "okb" : "nok");
+    cv.innerHTML = c.valid ? "&#128737; Chain verified" : "&#9888; Chain broken: " + esc((c.errors[0] || "").slice(0, 60));
+    var html = '<div class="rc gen"><b class="mono">genesis</b><div class="hr"><span>prev</span><code>' + "0".repeat(8) + "\u2026</code></div></div>";
+    receipts.forEach(function (r, i) {
+      html += '<div class="lk">\u2192</div><div class="rc' + (bad[i + 1] ? " bad" : "") + '"><b class="mono">' + esc(r.receipt_id) + '</b><div class="hr"><span>' + esc(r.run_id) + "</span><span>" + esc(r.planner_source) + '</span></div>' +
+        '<div class="hr"><span>prev</span><code>' + short(r.prev_sha256) + '</code></div><div class="hr"><span>hash</span><code class="h">' + short(r.sha256) + "</code></div>" +
+        '<div class="hr"><span>diff</span><code>' + short(r.diff_hash) + '</code></div><div class="hr"><span>' + esc((r.approved_at || "").slice(11, 19)) + " UTC</span><span>" + esc((r.after_proof && r.after_proof.verdict) || "") + "</span></div></div>";
+    });
+    $("#chain").innerHTML = html;
+  }
+  $("#tgc").onclick = function () { var o = $("#cdr").classList.toggle("open"); this.textContent = o ? "Hide chain" : "Show chain"; };
+
+  /* ---- render + poll ---- */
+  function render() {
+    renderHero(); renderStepper();
+    if (changed("proof", [S.initial_proof, S.re_proof])) renderProofs();
+    if (changed("gate", [S.proposal, S.state, busy, S.re_proof, S.allowlist])) renderGate();
+    var failing = [S.re_proof || S.initial_proof].filter(Boolean).map(function (p) { return Object.keys(p.verdicts).filter(function (k) { return p.verdicts[k].verdict === "FAIL"; }).length; })[0] || 0;
+    tween($("#s1"), failing); tween($("#s2"), S.proposal ? S.proposal.diff_lines : 0);
+    tween($("#s3"), S.chain ? S.chain.count : 0); tween($("#s4"), S.rejection_count || 0);
+    var n = S.chain ? S.chain.count : 0;
+    if (n !== lastCount || changed("chain", S.chain)) {
+      lastCount = n;
+      api("/api/receipts").then(function (j) { receipts = j.receipts || []; renderChain(); }).catch(renderChain);
+    }
+  }
+  function poll() {
+    api("/api/state").then(function (j) { S = j; }).catch(function () { S = S ? Object.assign({}, S, { _off: true }) : { state: "IDLE", _off: true, allowlist: [], rejection_count: 0 }; })
+      .then(function () { render(); });
+  }
+  function act(fn, label, btn) {
+    busy = true; btn.innerHTML = '<span class="spin"></span>' + label; render(); renderToggles();
+    return fn().catch(function (e) { toast(e.message); }).then(function () { busy = false; btn.textContent = btn.dataset.label; poll(); loadToggles(); });
+  }
+  $("#run").dataset.label = "Run audit"; $("#approve").dataset.label = "Approve SHA-256 & Apply Patch";
+  $("#run").onclick = function () { act(function () { return post("/api/audit").then(function (j) { if (j.status === "clean") toast("No dark patterns found. Store A is clean."); }); }, "Auditing", this); };
+  $("#approve").onclick = function () { var h = S.proposal.diff_hash; act(function () { return post("/api/approve", { approved_diff_sha256: h }); }, "Applying", this); };
+  $("#reset").onclick = function () { post("/api/reset").then(function () { poll(); }).catch(function (e) { toast(e.message); }); };
+
+  S = { state: "IDLE", _off: true, allowlist: [], rejection_count: 0 };
+  render(); renderToggles(); poll(); loadToggles();
+  setInterval(poll, 1200); setInterval(loadToggles, 5000);
+})();
+</script>
+</body>
+</html>

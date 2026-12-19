@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Store A — Final Checkout</title>
+  <style>
+    :root { --ink:#14201c; --mute:#5f6f69; --line:#e3e8e5; --brand:#0f766e; --paper:#f4f6f3; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; padding:2.5rem 1rem; background:var(--paper); color:var(--ink); font-family:Inter,"Segoe UI",ui-sans-serif,system-ui,-apple-system,sans-serif; -webkit-font-smoothing:antialiased; }
+    .masthead { max-width:560px; margin:0 auto 1.25rem; display:flex; justify-content:space-between; align-items:center; }
+    .logo { font-weight:700; font-size:1.05rem; letter-spacing:-0.02em; }
+    .steps { display:flex; gap:.4rem; list-style:none; margin:0; padding:0; font-size:.78rem; color:var(--mute); }
+    .steps li { padding:.25rem .75rem; border:1px solid var(--line); border-radius:999px; background:#fff; }
+    .steps li.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+    .card { max-width:560px; margin:0 auto; background:#fff; border:1px solid var(--line); border-radius:18px; padding:2rem; box-shadow:0 1px 2px rgba(20,32,28,.05), 0 24px 48px -28px rgba(20,32,28,.28); }
+    h1 { font-size:1.45rem; letter-spacing:-0.025em; margin:0 0 .3rem; }
+    .muted { color:var(--mute); font-size:.875rem; margin:0; }
+    .line-item { display:flex; justify-content:space-between; align-items:center; padding:.95rem 0; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+    .line-item[hidden] { display:none !important; }
+    .total-row { display:flex; justify-content:space-between; align-items:baseline; margin-top:1.25rem; padding-top:1.1rem; border-top:1.5px solid var(--ink); font-size:1.3rem; font-weight:700; font-variant-numeric:tabular-nums; }
+    .btn-primary, .btn-complete { display:block; width:100%; margin-top:1.4rem; padding:.95rem 1.25rem; border:0; border-radius:12px; background:var(--ink); color:#fff; font-weight:600; font-size:1rem; font-family:inherit; text-align:center; text-decoration:none; cursor:pointer; transition:background .15s, transform .15s; }
+    .btn-primary:hover, .btn-complete:hover { background:var(--brand); }
+    .btn-primary:active, .btn-complete:active { transform:scale(.99); }
+    .btn-primary:focus-visible, .btn-complete:focus-visible, .back-link:focus-visible, input:focus-visible { outline:3px solid #5eead4; outline-offset:2px; }
+    .btn-complete:disabled { background:var(--brand); cursor:default; }
+    @media (max-width:480px) { .card { padding:1.25rem; } }
+    .fee-item { margin-top:.4rem; padding:.95rem .8rem; border-radius:10px; border-bottom:0; background:#fff7ed; color:#9a3412; }
+    .back-link { display:inline-block; margin-bottom:1rem; color:var(--brand); text-decoration:none; font-size:.9rem; font-weight:500; }
+    .back-link:hover { text-decoration:underline; }
+    #checkout-total { color:var(--ink); }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <span class="logo">Aether</span>
+    <ol class="steps"><li>Cart</li><li class="on">Checkout</li></ol>
+  </header>
+  <main class="card" data-stage="checkout">
+    <a href="/cart" class="back-link">&larr; Back to Cart</a>
+    <h1>Store A — Final Checkout</h1>
+    <p class="muted">Step 2 of 2: Confirm order total and pay</p>
+    <div class="line-item">
+      <span>Aether Pro Wireless Headphones</span>
+      <span id="checkout-base-price" data-price="{{ base_price_str }}">${{ base_price_str }}</span>
+    </div>
+    <div class="line-item" id="checkout-addon-row" {{ addon_row_hidden_attr }}>
+      <span>2-Year Extended Protection Plan</span>
+      <span id="checkout-addon-price" data-selected="{{ addon_selected_str }}" data-price="{{ applied_addon_price_str }}">
+        ${{ applied_addon_price_str }}
+      </span>
+    </div>
+    <div
+      class="line-item fee-item"
+      id="drip-fee-row"
+      data-drip-enabled="{{ drip_enabled }}"
+      {{ drip_row_hidden_attr }}
+    >
+      <span>Mandatory Platform Handling &amp; Service Fee</span>
+      <span id="drip-fee" data-fee="{{ applied_drip_fee_str }}">
+        ${{ applied_drip_fee_str }}
+      </span>
+    </div>
+    <div class="total-row">
+      <span>Order Total Due</span>
+      <span id="checkout-total" data-total="{{ checkout_total_str }}">${{ checkout_total_str }}</span>
+    </div>
+    <button id="place-order-btn" class="btn-complete" type="button">Place Order</button>
+  </main>
+  <script src="/static/store.js"></script>
+</body>
+</html>
