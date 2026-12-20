@@ -6,12 +6,13 @@ import logging
 import os
 from pathlib import Path
 import re
+import secrets
 from threading import Lock
 import time
 from typing import Any, Literal
 import uuid
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -53,6 +54,11 @@ ALLOWED_ENGINE_ORIGINS = sorted(
     | ({os.getenv("ADDITIONAL_ALLOWED_ORIGIN", "").rstrip("/")} - {""})
 )
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "20"))
+APPROVAL_IDLE_TIMEOUT_SECONDS = int(os.getenv("APPROVAL_IDLE_TIMEOUT_SECONDS", "600"))
+APPROVAL_NONCE_COOKIE = "sentinel_approval_nonce"
+ACTIVE_EXECUTION_STATES = frozenset(
+    {EngineState.EXPLORING, EngineState.PROVING, EngineState.RE_PROVING}
+)
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 INDEX_HTML = STATIC_DIR / "index.html"
 NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
@@ -66,6 +72,109 @@ _active_target: dict[str, Any] = {
     "store_dir": patcher.DEFAULT_STORE_DIR,
 }
 _stage_timings_ms: dict[str, int] = {}
+_approval_entered_at: float | None = None
+_approval_last_activity: float | None = None
+_approval_nonce: str | None = None
+_approval_nonce_run_id: str | None = None
+
+
+def _clock() -> float:
+    return time.monotonic()
+
+
+def _is_https_request(request: Request) -> bool:
+    forwarded_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if forwarded_proto == "https":
+        return True
+    if (request.headers.get("x-forwarded-ssl") or "").strip().lower() == "on":
+        return True
+    return request.url.scheme == "https"
+
+
+def _set_approval_cookie(response: Response, request: Request, nonce: str) -> None:
+    response.set_cookie(
+        key=APPROVAL_NONCE_COOKIE,
+        value=nonce,
+        max_age=APPROVAL_IDLE_TIMEOUT_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https_request(request),
+        path="/",
+    )
+
+
+def _clear_approval_cookie(response: Response, request: Request) -> None:
+    response.delete_cookie(
+        key=APPROVAL_NONCE_COOKIE,
+        path="/",
+        samesite="lax",
+        secure=_is_https_request(request),
+        httponly=True,
+    )
+
+
+def _clear_approval_guard_state() -> None:
+    global _approval_entered_at, _approval_last_activity, _approval_nonce, _approval_nonce_run_id
+    _approval_entered_at = None
+    _approval_last_activity = None
+    _approval_nonce = None
+    _approval_nonce_run_id = None
+
+
+def _start_approval_session(run_id: str, nonce: str | None = None) -> str:
+    global _approval_entered_at, _approval_last_activity, _approval_nonce, _approval_nonce_run_id
+    now = _clock()
+    token = nonce or secrets.token_urlsafe(32)
+    _approval_entered_at = now
+    _approval_last_activity = now
+    _approval_nonce = token
+    _approval_nonce_run_id = run_id
+    return token
+
+
+def _touch_approval_activity() -> None:
+    global _approval_last_activity
+    if sm.state == EngineState.AWAITING_APPROVAL:
+        _approval_last_activity = _clock()
+
+
+def _is_awaiting_approval_stale(now: float | None = None) -> bool:
+    if sm.state != EngineState.AWAITING_APPROVAL or _approval_last_activity is None:
+        return False
+    current = _clock() if now is None else now
+    return (current - _approval_last_activity) >= APPROVAL_IDLE_TIMEOUT_SECONDS
+
+
+def _maybe_auto_reset_stale_approval() -> bool:
+    """Auto-reset stale AWAITING_APPROVAL runs after 600s idle; never touch active execution states."""
+    if sm.state in ACTIVE_EXECUTION_STATES:
+        return False
+    if not _is_awaiting_approval_stale():
+        return False
+    idle_s = (_clock() - _approval_last_activity) if _approval_last_activity is not None else 0.0
+    logger.info(
+        "Auto-resetting stale AWAITING_APPROVAL run %s after %.1fs of inactivity.",
+        sm.run_id,
+        idle_s,
+    )
+    _stage_timings_ms.clear()
+    _clear_approval_guard_state()
+    sm.reset()
+    return True
+
+
+def _verify_approval_nonce(request: Request, run_id: str) -> None:
+    cookie_nonce = (request.cookies.get(APPROVAL_NONCE_COOKIE) or "").strip()
+    if (
+        not _approval_nonce
+        or _approval_nonce_run_id != run_id
+        or not cookie_nonce
+        or not secrets.compare_digest(cookie_nonce, _approval_nonce)
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="ApprovalNonceError: missing or invalid per-run approval nonce cookie.",
+        )
 
 
 def _enforce_same_origin(request: Request) -> None:
@@ -129,6 +238,7 @@ app = FastAPI(title="DarkPattern Sentinel", version="3.3.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ENGINE_ORIGINS,
+    allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Accept", "Origin"],
 )
@@ -178,6 +288,12 @@ def _payload() -> dict[str, Any]:
         "rejection_count": sm.rejection_count,
         "allowlist": list(patcher.PATCH_ALLOWLIST),
         "stage_timings_ms": dict(_stage_timings_ms),
+        "approval_idle_timeout_seconds": APPROVAL_IDLE_TIMEOUT_SECONDS,
+        "approval_idle_seconds": (
+            round(max(0.0, _clock() - _approval_last_activity), 1)
+            if sm.state == EngineState.AWAITING_APPROVAL and _approval_last_activity is not None
+            else None
+        ),
         "tamper_demo_enabled": os.getenv("ENABLE_TAMPER_DEMO", "").strip() == "1",
         "chain": chain,
         "chain_valid": chain["valid"],
@@ -207,6 +323,7 @@ async def _plan(target_store_url: str):
 
 
 def _fail_and_reset(exc: Exception) -> None:
+    _clear_approval_guard_state()
     sm.reset()
     if isinstance(exc, PlaywrightUnavailableError):
         raise HTTPException(503, f"Playwright unavailable: {exc}")
@@ -239,26 +356,43 @@ async def api_planner_selftest() -> dict[str, Any]:
 
 @app.get("/api/state")
 async def api_state() -> dict[str, Any]:
+    if not _busy.locked():
+        _maybe_auto_reset_stale_approval()
     return _payload()
 
 
 @app.post("/api/audit")
 async def api_audit(
     request: Request,
+    response: Response,
     store: str = Query(default="A", description="Target store A or B"),
     store_url: str | None = Query(default=None, description="Optional explicit store base URL"),
     drafter: Literal["gemini", "deterministic"] = Query(default="gemini"),
 ) -> Any:
     _enforce_same_origin(request)
     _enforce_rate_limit(request)
-    if _busy.locked():
+    if sm.state in ACTIVE_EXECUTION_STATES or _busy.locked():
         raise HTTPException(409, "An audit or approval is already running.")
     async with _busy:
-        if sm.state != EngineState.IDLE:
+        if sm.state in ACTIVE_EXECUTION_STATES:
+            raise HTTPException(
+                409,
+                f"Cannot preempt active run while engine is {sm.state.value}.",
+            )
+        if sm.state == EngineState.AWAITING_APPROVAL:
+            if not _maybe_auto_reset_stale_approval():
+                raise HTTPException(
+                    409,
+                    "Engine is AWAITING_APPROVAL; approve, reject, or POST /api/reset first.",
+                )
+        elif sm.state != EngineState.IDLE:
             raise HTTPException(409, f"Engine is {sm.state.value}; POST /api/reset first.")
+
         target = _resolve_store_target(store=store, custom_url=store_url)
         _active_target.update(target)
         _stage_timings_ms.clear()
+        _clear_approval_guard_state()
+        run_nonce = secrets.token_urlsafe(32)
         try:
             t_connect = time.perf_counter()
             sm.transition(EngineState.EXPLORING)
@@ -285,6 +419,8 @@ async def api_audit(
                     "initial_proof": _d(proof),
                     "stage_timings_ms": dict(_stage_timings_ms),
                 }
+                _clear_approval_guard_state()
+                _clear_approval_cookie(response, request)
                 sm.reset()
                 return {**_payload(), **body}
 
@@ -301,7 +437,10 @@ async def api_audit(
             )
             _stage_timings_ms["draft_preflight_ms"] = int((time.perf_counter() - t_draft) * 1000)
             sm.transition(EngineState.AWAITING_APPROVAL)
+            _start_approval_session(run_id, nonce=run_nonce)
+            _set_approval_cookie(response, request, run_nonce)
         except FallbackSelectorValidationError as exc:
+            _clear_approval_guard_state()
             sm.reset()
             return JSONResponse(
                 status_code=422,
@@ -320,12 +459,18 @@ async def api_audit(
 
 
 @app.post("/api/approve")
-async def api_approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
+async def api_approve(req: ApproveRequest, request: Request, response: Response) -> dict[str, Any]:
     _enforce_same_origin(request)
     _enforce_rate_limit(request)
     if _busy.locked():
         raise HTTPException(409, "An audit or approval is already running.")
     async with _busy:
+        if _maybe_auto_reset_stale_approval():
+            _clear_approval_cookie(response, request)
+            raise HTTPException(
+                409,
+                f"Approval window expired after {APPROVAL_IDLE_TIMEOUT_SECONDS}s of inactivity; run POST /api/audit again.",
+            )
         if sm.state != EngineState.AWAITING_APPROVAL:
             raise HTTPException(409, f"Nothing to approve; engine is {sm.state.value}.")
 
@@ -333,6 +478,8 @@ async def api_approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
         run_id = sm.run_id or (proposal.run_id if proposal else None)
         if not proposal or not plan or not run_id:
             raise HTTPException(409, "Incomplete approval state; run POST /api/audit again.")
+
+        _verify_approval_nonce(request, run_id)
 
         run_dir = patcher.get_sandbox_root() / run_id
         if not run_dir.exists():
@@ -343,6 +490,7 @@ async def api_approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
         try:
             patcher.apply_patch(run_dir, proposal, submitted_hash)
         except (patcher.HashMismatchError, patcher.AllowlistViolationError) as exc:
+            _touch_approval_activity()
             sm.rejection_count += 1
             raise HTTPException(
                 status_code=403,
@@ -373,6 +521,8 @@ async def api_approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
             )
             sm.receipt = receipt
             sm.transition(EngineState.DONE)
+            _clear_approval_guard_state()
+            _clear_approval_cookie(response, request)
         except HTTPException:
             raise
         except Exception as exc:
@@ -381,11 +531,19 @@ async def api_approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
 
 
 @app.post("/api/reject")
-async def api_reject() -> dict[str, Any]:
+async def api_reject(request: Request, response: Response) -> dict[str, Any]:
     """Human reject action: leaves sandbox untouched and regenerates proposal once."""
+    _enforce_same_origin(request)
+    _enforce_rate_limit(request)
     if _busy.locked():
         raise HTTPException(409, "An audit or approval is already running.")
     async with _busy:
+        if _maybe_auto_reset_stale_approval():
+            _clear_approval_cookie(response, request)
+            raise HTTPException(
+                409,
+                f"Approval window expired after {APPROVAL_IDLE_TIMEOUT_SECONDS}s of inactivity; run POST /api/audit again.",
+            )
         if sm.state != EngineState.AWAITING_APPROVAL:
             raise HTTPException(409, f"Cannot reject when engine is {sm.state.value}.")
         proposal, proof = sm.patch_proposal, sm.initial_proof
@@ -393,9 +551,13 @@ async def api_reject() -> dict[str, Any]:
         if not proposal or not proof or not run_id:
             raise HTTPException(409, "Missing proposal state.")
 
+        _verify_approval_nonce(request, run_id)
+        _touch_approval_activity()
         sm.rejection_count += 1
         proposal.status = "rejected"
         if proposal.attempt >= 2:
+            _clear_approval_guard_state()
+            _clear_approval_cookie(response, request)
             sm.reset()
             return {
                 "status": "halted_after_second_reject",
@@ -413,12 +575,23 @@ async def api_reject() -> dict[str, Any]:
             "gemini",
             sm.test_plan,
         )
+        _touch_approval_activity()
+        if _approval_nonce:
+            _set_approval_cookie(response, request, _approval_nonce)
         return {"status": "regenerated", **_payload()}
 
 
 @app.post("/api/reset")
-async def api_reset() -> dict[str, Any]:
+async def api_reset(request: Request, response: Response) -> dict[str, Any]:
+    _enforce_same_origin(request)
+    if sm.state in ACTIVE_EXECUTION_STATES or _busy.locked():
+        raise HTTPException(
+            409,
+            f"Cannot reset while an active run is in {sm.state.value}.",
+        )
     _stage_timings_ms.clear()
+    _clear_approval_guard_state()
+    _clear_approval_cookie(response, request)
     sm.reset()
     return _payload()
 

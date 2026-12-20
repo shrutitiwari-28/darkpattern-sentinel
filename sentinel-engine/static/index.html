@@ -692,7 +692,7 @@ details.drawer[open] .chev{transform:rotate(180deg)}
   }
 
   function apiFetch(path, opts) {
-    return fetch(path, opts).then(function (r) {
+    return fetch(path, Object.assign({ credentials: "same-origin" }, opts || {})).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) {
           var err = new Error(typeof j.detail === "string" ? j.detail : ("HTTP " + r.status));
@@ -1157,7 +1157,12 @@ details.drawer[open] .chev{transform:rotate(180deg)}
         pushToast(res.status === "halted_after_second_reject" ? "Second rejection — returned to Step 01." : "Draft #2 prepared for review.", "");
         renderAll();
       })
-      .catch(function (err) { pushToast(err.message, "vermilion"); pollState(); });
+      .catch(function (err) {
+        var c = $("#dock-callout"); c.hidden = false; c.textContent = err.message;
+        dampedShake($("#approval-dock"));
+        pushToast(err.message, "vermilion");
+        pollState();
+      });
   });
 
   $("#btn-approve").addEventListener("click", function () {
@@ -1177,7 +1182,12 @@ details.drawer[open] .chev{transform:rotate(180deg)}
         pushToast("Re-proved 3/3 — audit receipt sealed.", "verdigris");
         renderAll();
       })
-      .catch(function (err) { pushToast(err.message, "vermilion"); pollState(); });
+      .catch(function (err) {
+        var c = $("#dock-callout"); c.hidden = false; c.textContent = err.message;
+        dampedShake($("#approval-dock"));
+        pushToast(err.message, "vermilion");
+        pollState();
+      });
   });
 
   /* ---- Step 04 Certificate & Tamper Simulation ---- */
