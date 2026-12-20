@@ -162,4 +162,3 @@ tests/            76 unit tests (no browser needed)
 ## License
 
 MIT
-```
