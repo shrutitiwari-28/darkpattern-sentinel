@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: Ruff Lint & Pytest (Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: |
+            store-service/requirements.txt
+            store-b/requirements.txt
+            sentinel-engine/requirements.txt
+            requirements-dev.txt
+
+      - name: Install runtime and dev/test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r store-service/requirements.txt -r sentinel-engine/requirements.txt -r requirements-dev.txt
+
+      - name: Compile check all services
+        run: |
+          python -m py_compile \
+            store-service/app.py store-service/state.py \
+            store-b/app.py store-b/state.py \
+            sentinel-engine/models.py sentinel-engine/state_machine.py \
+            sentinel-engine/explorer.py sentinel-engine/prover.py \
+            sentinel-engine/patcher.py sentinel-engine/receipts.py \
+            sentinel-engine/sandbox_server.py sentinel-engine/main.py \
+            scripts/verify_e2e.py
+
+      - name: Run Ruff lint
+        run: ruff check .
+
+      - name: Run unit test suite
+        run: pytest -v tests

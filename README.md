@@ -1,5 +1,7 @@
 # DarkPattern Sentinel v3
 
+[![CI](https://github.com/shrutitiwari-28/darkpattern-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/shrutitiwari-28/darkpattern-sentinel/actions/workflows/ci.yml)
+
 > *"Gemini plans, code proves, human approves, the same script re-proves."*
 
 ## Architecture (Step 1 Skeleton)

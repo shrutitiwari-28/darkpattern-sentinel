@@ -9,13 +9,11 @@ import pytest
 from models import (
     CartSelectors,
     CheckoutSelectors,
-    PatchProposal,
     PatternVerdict,
     ProofResult,
     TestPlan as StoreTestPlan,
 )
 import main as engine_main
-import patcher
 from state_machine import EngineState
 
 
