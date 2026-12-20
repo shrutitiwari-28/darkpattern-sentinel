@@ -235,6 +235,13 @@ def main() -> None:
                 page.wait_for_function("!document.getElementById('pane-4').hidden", timeout=60_000)
                 assert "0 of 3 patterns remaining" in (page.text_content("#pane-4") or "")
 
+                # Verify print-styled report view & GET /api/report/{run_id}
+                page.click("#btn-open-report")
+                page.wait_for_function("!document.getElementById('view-report').hidden", timeout=10_000)
+                assert "Audit Report" in (page.text_content("#report-sheet") or "")
+                page.click("#btn-close-report")
+                assert not page.locator("#view-wizard").is_hidden()
+
                 # Check another store -> Store B (:8002) -> Step 04 + Tamper simulation
                 page.click("#btn-check-another")
                 page.wait_for_function("!document.getElementById('pane-1').hidden", timeout=10_000)

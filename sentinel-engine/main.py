@@ -1,6 +1,6 @@
 """DarkPattern Sentinel orchestrator. Run from sentinel-engine/: uvicorn main:app --port 8001"""
 import asyncio
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
 from contextlib import asynccontextmanager
 import json
 import logging
@@ -110,6 +110,20 @@ _active_target: dict[str, Any] = {
     "store_dir": patcher.DEFAULT_STORE_DIR,
 }
 _stage_timings_ms: dict[str, int] = {}
+_run_snapshots: OrderedDict[str, dict[str, Any]] = OrderedDict()
+MAX_RUN_SNAPSHOTS = 64
+_REPORT_GUIDELINES: dict[str, str] = {
+    "basket_sneaking": "Evidence of pattern under CCPA 2023 Guidelines, Annexure I, Clause 2 (Basket Sneaking)",
+    "drip_pricing": "Evidence of pattern under CCPA 2023 Guidelines, Annexure I, Clause 3 (Drip Pricing)",
+    "false_urgency": "Evidence of pattern under CCPA 2023 Guidelines, Annexure I, Clause 1 (False Urgency)",
+}
+
+
+def _record_run_snapshot(run_id: str, snapshot: dict[str, Any]) -> None:
+    _run_snapshots[run_id] = snapshot
+    _run_snapshots.move_to_end(run_id)
+    while len(_run_snapshots) > MAX_RUN_SNAPSHOTS:
+        _run_snapshots.popitem(last=False)
 _approval_entered_at: float | None = None
 _approval_last_activity: float | None = None
 _approval_nonce: str | None = None
@@ -649,10 +663,25 @@ async def api_audit(
                 )
                 body = {
                     "status": "clean",
+                    "run_id": run_id,
                     "test_plan": _d(plan),
                     "initial_proof": _d(proof),
                     "stage_timings_ms": dict(_stage_timings_ms),
                 }
+                _record_run_snapshot(
+                    run_id,
+                    {
+                        "status": "clean",
+                        "store": target["store"],
+                        "target_url": target["store_url"],
+                        "test_plan": _d(plan),
+                        "initial_proof": _d(proof),
+                        "proposal": None,
+                        "re_proof": None,
+                        "receipt": None,
+                        "stage_timings_ms": dict(_stage_timings_ms),
+                    },
+                )
                 _clear_approval_guard_state()
                 _clear_approval_cookie(response, request)
                 sm.reset()
@@ -681,6 +710,20 @@ async def api_audit(
                 duration_ms=_stage_timings_ms["draft_preflight_ms"],
             )
             sm.transition(EngineState.AWAITING_APPROVAL)
+            _record_run_snapshot(
+                run_id,
+                {
+                    "status": "awaiting_approval",
+                    "store": target["store"],
+                    "target_url": target["store_url"],
+                    "test_plan": _d(plan),
+                    "initial_proof": _d(proof),
+                    "proposal": _d(sm.patch_proposal),
+                    "re_proof": None,
+                    "receipt": None,
+                    "stage_timings_ms": dict(_stage_timings_ms),
+                },
+            )
             _start_approval_session(run_id, nonce=run_nonce)
             _set_approval_cookie(response, request, run_nonce)
         except FallbackSelectorValidationError as exc:
@@ -802,6 +845,20 @@ async def api_approve(req: ApproveRequest, request: Request, response: Response)
                 prev_sha256=receipt.prev_sha256,
             )
             sm.transition(EngineState.DONE)
+            _record_run_snapshot(
+                run_id,
+                {
+                    "status": "sealed",
+                    "store": _active_target["store"],
+                    "target_url": _active_target["store_url"],
+                    "test_plan": _d(plan),
+                    "initial_proof": _d(sm.initial_proof),
+                    "proposal": _d(proposal),
+                    "re_proof": _d(re_proof),
+                    "receipt": _d(receipt),
+                    "stage_timings_ms": dict(_stage_timings_ms),
+                },
+            )
             _clear_approval_guard_state()
             _clear_approval_cookie(response, request)
         except HTTPException:
@@ -857,6 +914,8 @@ async def api_reject(request: Request, response: Response) -> dict[str, Any]:
             sm.test_plan,
         )
         _touch_approval_activity()
+        if run_id in _run_snapshots:
+            _run_snapshots[run_id]["proposal"] = _d(sm.patch_proposal)
         if _approval_nonce:
             _set_approval_cookie(response, request, _approval_nonce)
         return {"status": "regenerated", **_payload()}
@@ -979,6 +1038,149 @@ async def get_evidence_png(run_id: str, filename: str):
                 detail=f"Evidence screenshot {filename!r} not found for {run_id!r}.",
             )
     return FileResponse(target, media_type="image/png", headers=NO_CACHE_HEADERS)
+
+
+@app.get("/api/report/{run_id}")
+async def get_run_report(run_id: str) -> dict[str, Any]:
+    """Return structured JSON compliance-check report for a run_id (active, clean, or ledger-sealed)."""
+    if not _RUN_ID_RE.fullmatch(run_id):
+        raise HTTPException(status_code=400, detail="Invalid run_id.")
+
+    chain = receipts.verify_chain(ledger.path)
+    all_receipts = receipts.load_receipts(ledger.path)
+    matched_receipt = next((r for r in reversed(all_receipts) if r.run_id == run_id), None)
+    snap = _run_snapshots.get(run_id)
+
+    if matched_receipt is None and snap is None:
+        if sm.run_id == run_id and sm.initial_proof is not None:
+            snap = {
+                "status": "sealed" if sm.receipt else "awaiting_approval",
+                "store": _active_target["store"],
+                "target_url": _active_target["store_url"],
+                "test_plan": _d(sm.test_plan),
+                "initial_proof": _d(sm.initial_proof),
+                "proposal": _d(sm.patch_proposal),
+                "re_proof": _d(sm.re_proof),
+                "receipt": _d(sm.receipt),
+                "stage_timings_ms": dict(_stage_timings_ms),
+            }
+        else:
+            raise HTTPException(status_code=404, detail=f"Report for run {run_id!r} not found.")
+
+    init_proof = (
+        _d(matched_receipt.before_proof)
+        if matched_receipt is not None
+        else (snap or {}).get("initial_proof")
+    )
+    after_proof = (
+        _d(matched_receipt.after_proof)
+        if matched_receipt is not None
+        else (snap or {}).get("re_proof")
+    )
+    rcpt_dict = _d(matched_receipt) if matched_receipt is not None else (snap or {}).get("receipt")
+    prop_dict = (snap or {}).get("proposal")
+    plan_dict = (snap or {}).get("test_plan")
+
+    init_verdicts = (init_proof or {}).get("verdicts") or {}
+    after_verdicts = (after_proof or {}).get("verdicts") or {}
+
+    findings_out: list[dict[str, Any]] = []
+    initial_detected = 0
+    remaining_detected = 0
+
+    for pat_key in ("basket_sneaking", "drip_pricing", "false_urgency"):
+        v_init = init_verdicts.get(pat_key) or {}
+        v_after = after_verdicts.get(pat_key)
+        is_init_fail = v_init.get("verdict") == "FAIL"
+        if is_init_fail:
+            initial_detected += 1
+        if v_after is not None:
+            if v_after.get("verdict") == "FAIL":
+                remaining_detected += 1
+        elif is_init_fail:
+            remaining_detected += 1
+
+        findings_out.append(
+            {
+                "pattern": pat_key,
+                "guideline": _REPORT_GUIDELINES[pat_key],
+                "initial_verdict": v_init.get("verdict", "PASS"),
+                "initial_agreement": v_init.get("agreement_count", "0/3"),
+                "initial_evidence": v_init.get("evidence") or {},
+                "after_verdict": v_after.get("verdict") if v_after else None,
+                "after_agreement": v_after.get("agreement_count") if v_after else None,
+                "after_evidence": (v_after.get("evidence") or {}) if v_after else None,
+            }
+        )
+
+    status_label = (
+        "sealed"
+        if rcpt_dict is not None
+        else ((snap or {}).get("status") or ("clean" if initial_detected == 0 else "awaiting_approval"))
+    )
+    target_url = (
+        (snap or {}).get("target_url")
+        or (init_proof or {}).get("target_url")
+        or STORE_URL
+    )
+    planner_src = (
+        matched_receipt.planner_source
+        if matched_receipt is not None
+        else ((plan_dict or {}).get("planner_source") or "fallback")
+    )
+    patch_src = (
+        matched_receipt.patch_source
+        if matched_receipt is not None
+        else ((prop_dict or {}).get("patch_source"))
+    )
+
+    return {
+        "report_version": "1.0",
+        "generated_at": utc_now_iso(),
+        "run_id": run_id,
+        "status": status_label,
+        "store": (snap or {}).get("store") or ("B" if "8002" in target_url else "A"),
+        "target_url": target_url,
+        "regulatory_framework": "CCPA 2023 Guidelines for Prevention and Regulation of Dark Patterns (India)",
+        "advisory_disclaimer": "Technical check, not legal advice.",
+        "planner_source": planner_src,
+        "patch_source": patch_src,
+        "summary": {
+            "patterns_checked": 3,
+            "initial_detected_count": initial_detected,
+            "remaining_detected_count": remaining_detected,
+            "unanimous_3_of_3": bool(
+                (after_proof or init_proof or {}).get("unanimous_3_of_3", True)
+            ),
+        },
+        "findings": findings_out,
+        "proposal": (
+            {
+                "proposal_id": prop_dict.get("proposal_id"),
+                "files_touched": prop_dict.get("files_touched", []),
+                "diff_hash": prop_dict.get("diff_hash"),
+                "preflight_verdict": prop_dict.get("preflight_verdict"),
+            }
+            if prop_dict
+            else (
+                {"diff_hash": matched_receipt.diff_hash, "files_touched": list(patcher.PATCH_ALLOWLIST)}
+                if matched_receipt is not None
+                else None
+            )
+        ),
+        "receipt": (
+            {
+                "receipt_id": rcpt_dict.get("receipt_id"),
+                "sha256": rcpt_dict.get("sha256"),
+                "prev_sha256": rcpt_dict.get("prev_sha256"),
+                "approved_at": rcpt_dict.get("approved_at"),
+                "chain_valid": chain["valid"],
+            }
+            if rcpt_dict
+            else None
+        ),
+        "stage_timings_ms": (snap or {}).get("stage_timings_ms") or {},
+    }
 
 
 @app.get("/verify-receipt/{receipt_id}")

@@ -46,7 +46,7 @@ jobs:
             sentinel-engine/explorer.py sentinel-engine/prover.py \
             sentinel-engine/patcher.py sentinel-engine/receipts.py \
             sentinel-engine/sandbox_server.py sentinel-engine/main.py \
-            scripts/verify_e2e.py
+            scripts/verify_e2e.py scripts/benchmark.py scripts/run_eval.py
 
       - name: Run Ruff lint
         run: ruff check .
