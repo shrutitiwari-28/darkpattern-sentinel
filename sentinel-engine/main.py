@@ -14,6 +14,7 @@ import uuid
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 import httpx
 
 import patcher
@@ -52,7 +53,8 @@ ALLOWED_ENGINE_ORIGINS = sorted(
     | ({os.getenv("ADDITIONAL_ALLOWED_ORIGIN", "").rstrip("/")} - {""})
 )
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "20"))
-INDEX_HTML = Path(__file__).resolve().parent / "static" / "index.html"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+INDEX_HTML = STATIC_DIR / "index.html"
 NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
 ledger = receipts.ReceiptLedger()
 _busy = asyncio.Lock()
@@ -123,13 +125,15 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="DarkPattern Sentinel", version="3.2.0", lifespan=lifespan)
+app = FastAPI(title="DarkPattern Sentinel", version="3.3.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ENGINE_ORIGINS,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Accept", "Origin"],
 )
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.exception_handler(Exception)

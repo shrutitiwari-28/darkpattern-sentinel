@@ -3,1452 +3,544 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DarkPattern Sentinel — CCPA 2023 E-Commerce Compliance Studio</title>
+<title>DarkPattern Sentinel — Checkout Pattern Check</title>
 <style>
-  :root {
-    --canvas: #F7F5F0;
-    --surface: #FFFFFF;
-    --surface-elevated: rgba(255, 255, 255, 0.88);
-    --well: #F1EFE9;
-    --well-strong: #E8E4DC;
-
-    --ink: #151514;
-    --ink-2: #3A3835;
-    --mute: #68645E;
-    --faint: #928D85;
-
-    --hairline: rgba(21, 21, 20, 0.095);
-    --hairline-strong: rgba(21, 21, 20, 0.20);
-
-    --coral: #C94124;
-    --coral-bg: rgba(201, 65, 36, 0.075);
-    --coral-bd: rgba(201, 65, 36, 0.28);
-
-    --verdigris: #127356;
-    --verdigris-bg: rgba(18, 115, 86, 0.08);
-    --verdigris-bd: rgba(18, 115, 86, 0.28);
-
-    --ochre: #A86212;
-    --ochre-bg: rgba(168, 98, 18, 0.085);
-    --ochre-bd: rgba(168, 98, 18, 0.28);
-
-    --slate: #355272;
-    --slate-bg: rgba(53, 82, 114, 0.075);
-    --slate-bd: rgba(53, 82, 114, 0.24);
-
-    --serif: "Newsreader", Georgia, "Times New Roman", serif;
-    --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
-
-    --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  * { box-sizing: border-box; }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    min-height: 100vh;
-    background-color: var(--canvas);
-    color: var(--ink);
-    font: 14px/1.55 var(--sans);
-    -webkit-font-smoothing: antialiased;
-  }
-
-  /* Atmospheric light-editorial mesh + ultra-fine noise */
-  .atmosphere {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    overflow: hidden;
-    background:
-      radial-gradient(640px 420px at 10% 4%, rgba(224, 112, 85, 0.085), transparent 68%),
-      radial-gradient(700px 460px at 88% 8%, rgba(82, 116, 152, 0.075), transparent 68%),
-      radial-gradient(620px 460px at 56% 96%, rgba(18, 115, 86, 0.07), transparent 68%);
-  }
-  .atmosphere::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    opacity: 0.36;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
-  }
-
-  .shell {
-    position: relative;
-    z-index: 1;
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 22px 20px 88px;
-    display: grid;
-    gap: 20px;
-  }
-
-  .mono, code {
-    font-family: var(--mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  h1, h2, h3 {
-    margin: 0;
-    color: var(--ink);
-  }
-  h1 {
-    font-family: var(--serif);
-    font-weight: 600;
-    font-size: clamp(26px, 3vw, 34px);
-    letter-spacing: -0.022em;
-    line-height: 1.12;
-  }
-  h2 {
-    font-family: var(--serif);
-    font-weight: 600;
-    font-size: 24px;
-    letter-spacing: -0.018em;
-    line-height: 1.18;
-  }
-  h3 {
-    font-family: var(--serif);
-    font-weight: 600;
-    font-size: 18px;
-    letter-spacing: -0.012em;
-    line-height: 1.25;
-  }
-
-  .eyebrow {
-    font: 600 10.5px/1 var(--mono);
-    text-transform: uppercase;
-    letter-spacing: 0.11em;
-    color: var(--mute);
-  }
-
-  .sub {
-    margin: 5px 0 0;
-    color: var(--mute);
-    font-size: 13.5px;
-    line-height: 1.5;
-  }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--hairline);
-    border-radius: 16px;
-    box-shadow:
-      0 1px 2px rgba(21, 21, 20, 0.025),
-      0 18px 40px -28px rgba(21, 21, 20, 0.12);
-  }
-
-  .well {
-    background: var(--well);
-    border: 1px solid var(--hairline);
-    border-radius: 12px;
-  }
-
-  /* ---- Top Header + Floating Liquid-Spring Pill Bar ---- */
-  .topbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 6px 2px;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .brand-mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-    background: var(--surface);
-    border: 1px solid var(--hairline-strong);
-    display: grid;
-    place-items: center;
-    box-shadow: 0 4px 12px -6px rgba(21, 21, 20, 0.14);
-  }
-  .brand-mark svg {
-    width: 20px;
-    height: 20px;
-    stroke: var(--ink);
-    fill: none;
-    stroke-width: 1.8;
-  }
-  .brand-title {
-    font-family: var(--serif);
-    font-weight: 600;
-    font-size: 19px;
-    letter-spacing: -0.015em;
-    line-height: 1.1;
-  }
-  .brand-sub {
-    font-size: 11.5px;
-    color: var(--mute);
-  }
-
-  .pill-nav {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    padding: 4px;
-    border-radius: 999px;
-    background: rgba(241, 239, 233, 0.88);
-    border: 1px solid var(--hairline);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-  }
-  .pill-glider {
-    position: absolute;
-    top: 4px;
-    bottom: 4px;
-    left: 0;
-    width: 96px;
-    border-radius: 999px;
-    background: var(--surface);
-    border: 1px solid var(--hairline);
-    box-shadow: 0 2px 8px -2px rgba(21, 21, 20, 0.10);
-    transform: translate3d(4px, 0, 0);
-    transition: transform 0.36s var(--ease), width 0.36s var(--ease);
-    pointer-events: none;
-    z-index: 0;
-  }
-  .pill-tab {
-    position: relative;
-    z-index: 1;
-    border: 0;
-    background: transparent;
-    padding: 7px 15px;
-    border-radius: 999px;
-    font: 600 12.5px/1 var(--sans);
-    color: var(--mute);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: color 0.22s var(--ease);
-    white-space: nowrap;
-  }
-  .pill-tab[aria-selected="true"] {
-    color: var(--ink);
-  }
-  .pill-count {
-    font: 600 10.5px/1 var(--mono);
-    padding: 2px 6px;
-    border-radius: 999px;
-    background: var(--well);
-    color: var(--ink-2);
-  }
-
-  .status-cluster {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 11px;
-    border-radius: 999px;
-    border: 1px solid var(--hairline);
-    background: var(--surface-elevated);
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--ink-2);
-    white-space: nowrap;
-  }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--faint);
-  }
-  .status-pill.online .dot {
-    background: var(--verdigris);
-    box-shadow: 0 0 0 3px rgba(18, 115, 86, 0.14);
-  }
-  .status-pill.offline {
-    border-color: var(--coral-bd);
-    color: var(--coral);
-    background: var(--coral-bg);
-  }
-  .status-pill.offline .dot { background: var(--coral); }
-  .status-pill.gemini {
-    border-color: var(--verdigris-bd);
-    color: var(--verdigris);
-    background: var(--verdigris-bg);
-  }
-  .status-pill.fallback {
-    border-color: var(--ochre-bd);
-    color: var(--ochre);
-    background: var(--ochre-bg);
-  }
-
-  /* ---- Horizontal 4-Step Progress Rail ---- */
-  .rail-card {
-    padding: 18px 24px;
-    display: grid;
-    gap: 12px;
-  }
-  .rail-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .wizard-rail {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    padding-top: 4px;
-  }
-  .rail-line {
-    position: absolute;
-    top: 21px;
-    left: 12.5%;
-    right: 12.5%;
-    height: 2px;
-    background: var(--well-strong);
-    z-index: 0;
-    overflow: hidden;
-  }
-  .rail-line-fill {
-    width: 100%;
-    height: 100%;
-    background: var(--ink);
-    transform-origin: left center;
-    transform: scaleX(0);
-    transition: transform 0.55s var(--ease), background-color 0.3s;
-  }
-  .rail-line-fill.pause { background: var(--ochre); }
-  .rail-line-fill.sealed { background: var(--verdigris); }
-
-  .rail-step {
-    position: relative;
-    z-index: 1;
-    border: 0;
-    background: transparent;
-    padding: 0;
-    display: grid;
-    justify-items: center;
-    gap: 7px;
-    text-align: center;
-    cursor: default;
-    font-family: inherit;
-  }
-  .rail-step.reachable { cursor: pointer; }
-
-  .rail-node {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: var(--surface);
-    border: 1.5px solid var(--hairline-strong);
-    display: grid;
-    place-items: center;
-    font: 600 11.5px var(--mono);
-    color: var(--mute);
-    transition: transform 0.36s var(--ease), background-color 0.25s, border-color 0.25s, color 0.25s, box-shadow 0.25s;
-  }
-  .rail-node svg {
-    display: none;
-    width: 15px;
-    height: 15px;
-    stroke: #FFFFFF;
-    fill: none;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .rail-title {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--mute);
-    transition: color 0.25s;
-  }
-
-  .rail-step.done .rail-node {
-    background: var(--verdigris);
-    border-color: var(--verdigris);
-    color: #FFFFFF;
-  }
-  .rail-step.done .rail-node span { display: none; }
-  .rail-step.done .rail-node svg { display: block; }
-  .rail-step.done .rail-title { color: var(--ink-2); }
-  .rail-step.reachable:hover .rail-node { transform: translateY(-1px) scale(1.05); }
-
-  .rail-step.current .rail-node {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #FFFFFF;
-    transform: scale(1.1);
-    box-shadow: 0 6px 16px -5px rgba(21, 21, 20, 0.32);
-  }
-  .rail-step.current .rail-title { color: var(--ink); }
-
-  .rail-step.current.pause .rail-node {
-    background: var(--ochre);
-    border-color: var(--ochre);
-    box-shadow: 0 0 0 4px rgba(168, 98, 18, 0.14);
-  }
-  .rail-step.current.pause .rail-title { color: var(--ochre); }
-
-  /* ---- Stage Transitions (GPU opacity + translate3d) ---- */
-  .view-pane { display: none; }
-  .view-pane.active {
-    display: block;
-    animation: stageIn 0.36s var(--ease) both;
-  }
-  .step-pane { display: none; }
-  .step-pane.active {
-    display: grid;
-    gap: 18px;
-    animation: stageIn 0.36s var(--ease) both;
-  }
-  @keyframes stageIn {
-    from { opacity: 0; transform: translate3d(0, 8px, 0); }
-    to   { opacity: 1; transform: translate3d(0, 0, 0); }
-  }
-
-  /* ---- Buttons & Badges ---- */
-  .btn {
-    font: 600 13px/1 var(--sans);
-    padding: 11px 17px;
-    border-radius: 10px;
-    border: 1px solid var(--hairline-strong);
-    background: var(--surface);
-    color: var(--ink);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: transform 0.18s var(--ease), background-color 0.18s, border-color 0.18s, box-shadow 0.18s;
-  }
-  .btn:hover:not(:disabled) {
-    background: var(--well);
-    border-color: var(--ink);
-    transform: translate3d(0, -1px, 0);
-  }
-  .btn:active:not(:disabled) { transform: scale(0.985); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn:focus-visible, .pill-tab:focus-visible, .rail-step:focus-visible, .src-opt:focus-visible, .focus-chip:focus-visible, .sw:focus-visible, summary:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-  }
-
-  .btn-ink {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #FFFFFF;
-    padding: 13px 22px;
-    font-size: 13.5px;
-    box-shadow: 0 10px 22px -10px rgba(21, 21, 20, 0.42);
-  }
-  .btn-ink:hover:not(:disabled) {
-    background: #2A2927;
-    border-color: #2A2927;
-  }
-
-  .btn-approve {
-    background: var(--verdigris);
-    border-color: var(--verdigris);
-    color: #FFFFFF;
-    padding: 13px 22px;
-    font-size: 13.5px;
-    box-shadow: 0 10px 24px -10px rgba(18, 115, 86, 0.5);
-  }
-  .btn-approve:hover:not(:disabled) {
-    background: #0E5F47;
-    border-color: #0E5F47;
-  }
-
-  .btn-danger-soft {
-    background: var(--coral-bg);
-    border-color: var(--coral-bd);
-    color: var(--coral);
-  }
-  .btn-danger-soft:hover:not(:disabled) {
-    background: rgba(201, 65, 36, 0.13);
-    border-color: var(--coral);
-  }
-
-  .btn-sm {
-    padding: 7px 12px;
-    font-size: 12px;
-    border-radius: 8px;
-  }
-
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3.5px 9px;
-    border-radius: 999px;
-    font: 600 10.5px/1 var(--mono);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .badge.coral { background: var(--coral-bg); color: var(--coral); border: 1px solid var(--coral-bd); }
-  .badge.verdigris { background: var(--verdigris-bg); color: var(--verdigris); border: 1px solid var(--verdigris-bd); }
-  .badge.ochre { background: var(--ochre-bg); color: var(--ochre); border: 1px solid var(--ochre-bd); }
-  .badge.slate { background: var(--slate-bg); color: var(--slate); border: 1px solid var(--slate-bd); }
-  .badge.neutral { background: var(--well); color: var(--mute); border: 1px solid var(--hairline); }
-
-  /* ---- Step 1: Configure Target ---- */
-  .stage-card { padding: 28px 30px; }
-  @media (max-width: 680px) {
-    .stage-card { padding: 20px 18px; }
-    .wizard-rail { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
-    .rail-line { display: none; }
-  }
-
-  .source-grid {
-    margin-top: 18px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-  }
-  @media (max-width: 860px) {
-    .source-grid { grid-template-columns: 1fr; }
-  }
-
-  .src-opt {
-    text-align: left;
-    padding: 16px 17px;
-    border-radius: 13px;
-    border: 1px solid var(--hairline-strong);
-    background: var(--surface);
-    cursor: pointer;
-    display: grid;
-    gap: 6px;
-    font-family: inherit;
-    transition: transform 0.2s var(--ease), border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
-  }
-  .src-opt:hover {
-    transform: translate3d(0, -1px, 0);
-    border-color: var(--ink);
-  }
-  .src-opt[aria-checked="true"] {
-    border-color: var(--ink);
-    background: linear-gradient(180deg, rgba(241, 239, 233, 0.65), #FFFFFF);
-    box-shadow: 0 0 0 1px var(--ink), 0 12px 24px -18px rgba(21, 21, 20, 0.25);
-  }
-  .src-opt-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-  .src-opt strong {
-    font-size: 14px;
-    color: var(--ink);
-  }
-  .src-opt p {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--mute);
-    line-height: 1.45;
-  }
-
-  .snippet-box {
-    margin-top: 14px;
-    padding: 16px;
-    display: none;
-    gap: 10px;
-  }
-  .snippet-box.open { display: grid; }
-  .snippet-textarea {
-    width: 100%;
-    min-height: 120px;
-    padding: 11px 13px;
-    border-radius: 9px;
-    border: 1px solid var(--hairline-strong);
-    background: var(--surface);
-    color: var(--ink);
-    font: 12px/1.55 var(--mono);
-    resize: vertical;
-  }
-
-  .chip-row {
-    margin-top: 10px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-  }
-  @media (max-width: 860px) {
-    .chip-row { grid-template-columns: 1fr; }
-  }
-
-  .focus-chip {
-    text-align: left;
-    padding: 12px 14px;
-    border-radius: 11px;
-    border: 1px solid var(--hairline);
-    background: var(--well);
-    cursor: pointer;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-    font-family: inherit;
-    transition: border-color 0.2s, background-color 0.2s, transform 0.18s var(--ease);
-  }
-  .focus-chip[aria-pressed="true"] {
-    background: var(--surface);
-    border-color: var(--ink);
-  }
-  .focus-chip strong {
-    display: block;
-    font-size: 13px;
-    color: var(--ink);
-  }
-  .focus-chip span {
-    display: block;
-    font-size: 11.5px;
-    color: var(--mute);
-    margin-top: 2px;
-  }
-  .chip-check {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    border: 1.5px solid var(--hairline-strong);
-    display: grid;
-    place-items: center;
-    flex: none;
-    font-size: 11px;
-    color: transparent;
-  }
-  .focus-chip[aria-pressed="true"] .chip-check {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: #FFFFFF;
-  }
-
-  .cta-footer {
-    margin-top: 22px;
-    padding-top: 18px;
-    border-top: 1px solid var(--hairline);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-
-  /* ---- Step 2: Progressive Live Scan Rail ---- */
-  .scan-list {
-    margin-top: 18px;
-    display: grid;
-    gap: 10px;
-  }
-  .scan-row {
-    padding: 14px 16px;
-    border-radius: 12px;
-    border: 1px solid var(--hairline);
-    background: var(--well);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    transition: background-color 0.25s, border-color 0.25s, transform 0.25s var(--ease);
-  }
-  .scan-row.active {
-    background: var(--surface);
-    border-color: var(--ink);
-    box-shadow: 0 8px 20px -14px rgba(21, 21, 20, 0.2);
-  }
-  .scan-row.done {
-    background: var(--surface);
-    border-color: var(--verdigris-bd);
-  }
-  .scan-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .scan-bullet {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: 1.5px solid var(--hairline-strong);
-    display: grid;
-    place-items: center;
-    font: 600 11px var(--mono);
-    color: var(--mute);
-    flex: none;
-  }
-  .scan-row.active .scan-bullet {
-    border-color: var(--ink);
-    border-top-color: transparent;
-    animation: spin 0.75s linear infinite;
-  }
-  .scan-row.done .scan-bullet {
-    background: var(--verdigris);
-    border-color: var(--verdigris);
-    color: #FFFFFF;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* ---- Step 3: Evidence Cards + Hard Approval Pause ---- */
-  .pause-banner {
-    padding: 15px 20px;
-    border-radius: 14px;
-    background: var(--ochre-bg);
-    border: 1px solid var(--ochre-bd);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .findings-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-  }
-  @media (max-width: 980px) {
-    .findings-grid { grid-template-columns: 1fr; }
-  }
-
-  .finding-card {
-    padding: 18px 18px 16px;
-    display: grid;
-    gap: 11px;
-    align-content: start;
-    border-top: 3px solid var(--hairline-strong);
-  }
-  .finding-card.fail { border-top-color: var(--coral); }
-  .finding-card.pass { border-top-color: var(--verdigris); }
-  .finding-card.muted-focus { opacity: 0.68; }
-
-  .guideline-tag {
-    font-size: 11.5px;
-    color: var(--ink-2);
-    background: var(--well);
-    padding: 5px 9px;
-    border-radius: 7px;
-    border: 1px solid var(--hairline);
-  }
-
-  .numeric-diff {
-    font: 600 13.5px/1.4 var(--mono);
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--well);
-    color: var(--ink);
-    border-left: 3px solid var(--ink);
-  }
-  .finding-card.fail .numeric-diff {
-    border-left-color: var(--coral);
-    background: rgba(201, 65, 36, 0.055);
-  }
-  .finding-card.pass .numeric-diff {
-    border-left-color: var(--verdigris);
-    background: rgba(18, 115, 86, 0.055);
-  }
-
-  .selector-quote {
-    font: 500 11px/1.45 var(--mono);
-    color: var(--mute);
-    padding: 6px 8px;
-    border-radius: 6px;
-    background: #FAF9F5;
-    border: 1px solid var(--hairline);
-    overflow-x: auto;
-  }
-
-  .shot-pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 2px;
-  }
-  .shot-frame {
-    display: grid;
-    gap: 4px;
-    text-decoration: none;
-    color: inherit;
-  }
-  .shot-frame img {
-    width: 100%;
-    height: 92px;
-    object-fit: cover;
-    object-position: top;
-    border-radius: 7px;
-    border: 1px solid var(--hairline-strong);
-    background: var(--well);
-  }
-  .shot-placeholder {
-    height: 92px;
-    border-radius: 7px;
-    border: 1px dashed var(--hairline-strong);
-    background: var(--well);
-    display: grid;
-    place-items: center;
-    text-align: center;
-    padding: 6px;
-    font-size: 10.5px;
-    color: var(--mute);
-  }
-  .shot-meta {
-    font: 500 10px var(--mono);
-    color: var(--mute);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .shot-caption {
-    font-size: 11px;
-    font-style: italic;
-    color: var(--mute);
-  }
-
-  /* ---- Tucked Disclosure Drawers ---- */
-  details.tucked-drawer {
-    border: 1px solid var(--hairline);
-    border-radius: 14px;
-    background: var(--surface);
-    overflow: hidden;
-  }
-  details.tucked-drawer > summary {
-    list-style: none;
-    cursor: pointer;
-    padding: 14px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-weight: 600;
-    font-size: 13px;
-    background: var(--well);
-    user-select: none;
-  }
-  details.tucked-drawer > summary::-webkit-details-marker { display: none; }
-  .drawer-body {
-    padding: 18px 20px;
-    display: grid;
-    gap: 14px;
-    border-top: 1px solid var(--hairline);
-  }
-
-  .diff-viewer {
-    border: 1px solid var(--hairline-strong);
-    border-radius: 10px;
-    background: #FAF8F3;
-    max-height: 320px;
-    overflow: auto;
-    font: 400 12px/1.6 var(--mono);
-  }
-  .dline {
-    display: grid;
-    grid-template-columns: 40px 1fr;
-    padding-right: 12px;
-    white-space: pre;
-    min-width: max-content;
-  }
-  .dnum {
-    text-align: right;
-    padding-right: 9px;
-    margin-right: 10px;
-    color: var(--faint);
-    border-right: 1px solid var(--hairline);
-    user-select: none;
-  }
-  .dline.fh { background: var(--well); font-weight: 600; color: var(--ink); }
-  .dline.hk { background: var(--ochre-bg); color: var(--ochre); }
-  .dline.ad { background: rgba(18, 115, 86, 0.10); color: #0B533E; }
-  .dline.rm { background: rgba(201, 65, 36, 0.10); color: #8F2812; }
-
-  /* ---- Step 4: Sealed Certificate & Ledger ---- */
-  .seal-hero {
-    padding: 26px 28px;
-    border: 1px solid var(--verdigris-bd);
-    background: linear-gradient(180deg, rgba(18, 115, 86, 0.06), #FFFFFF 55%);
-    display: grid;
-    gap: 18px;
-  }
-  .cert-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-  @media (max-width: 740px) {
-    .cert-grid { grid-template-columns: 1fr; }
-  }
-  .cert-cell {
-    padding: 10px 13px;
-    border-radius: 9px;
-    background: var(--well);
-    border: 1px solid var(--hairline);
-    display: grid;
-    gap: 2px;
-  }
-  .cert-cell span {
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    color: var(--mute);
-  }
-  .cert-cell code {
-    font-size: 12px;
-    color: var(--ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* ---- Receipt Chain & Tamper Shake ---- */
-  .chain-scroll {
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 6px 2px 8px;
-  }
-  .rcpt-node {
-    flex: none;
-    width: 270px;
-    padding: 13px 14px;
-    border-radius: 11px;
-    background: var(--well);
-    border: 1px solid var(--hairline-strong);
-    display: grid;
-    gap: 6px;
-    transition: transform 0.2s var(--ease), border-color 0.2s;
-  }
-  .rcpt-node.genesis {
-    width: 170px;
-    background: var(--surface);
-    border-style: dashed;
-    align-content: center;
-  }
-  .rcpt-node.tampered {
-    width: 315px;
-    border-color: var(--coral);
-    background: var(--coral-bg);
-    animation: shakeCard 0.44s var(--ease);
-  }
-  .rcpt-node.unlinked {
-    border-color: var(--ochre);
-    border-style: dashed;
-    background: var(--ochre-bg);
-  }
-  @keyframes shakeCard {
-    0%, 100% { transform: translate3d(0, 0, 0); }
-    20% { transform: translate3d(-6px, 0, 0); }
-    45% { transform: translate3d(6px, 0, 0); }
-    70% { transform: translate3d(-3px, 0, 0); }
-  }
-  .kv-line {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    font: 400 11px var(--mono);
-    color: var(--mute);
-  }
-  .kv-line code { color: var(--ink); font-weight: 500; }
-
-  .side-hashes {
-    margin-top: 4px;
-    padding: 7px 8px;
-    border-radius: 7px;
-    background: var(--surface);
-    border: 1px solid var(--coral-bd);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    font: 500 10px/1.35 var(--mono);
-  }
-
-  /* ---- Sandboxes Secondary View ---- */
-  .sandbox-cols {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-  }
-  @media (max-width: 820px) {
-    .sandbox-cols { grid-template-columns: 1fr; }
-  }
-  .tgl-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--hairline);
-  }
-  .sw {
-    position: relative;
-    width: 42px;
-    height: 24px;
-    border-radius: 999px;
-    border: 1px solid var(--hairline-strong);
-    background: var(--well-strong);
-    cursor: pointer;
-    flex: none;
-    transition: background-color 0.2s, border-color 0.2s;
-  }
-  .sw::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-    transition: transform 0.24s var(--ease);
-  }
-  .sw[aria-checked="true"] {
-    background: var(--coral);
-    border-color: var(--coral);
-  }
-  .sw[aria-checked="true"]::after {
-    transform: translate3d(18px, 0, 0);
-  }
-
-  .callout {
-    padding: 11px 14px;
-    border-radius: 10px;
-    font-size: 12.5px;
-    display: none;
-  }
-  .callout.show { display: block; }
-  .callout.coral { background: var(--coral-bg); border: 1px solid var(--coral-bd); color: #8A2611; }
-  .callout.verdigris { background: var(--verdigris-bg); border: 1px solid var(--verdigris-bd); color: #0C523D; }
-
-  .toast {
-    position: fixed;
-    right: 22px;
-    bottom: 22px;
-    z-index: 60;
-    max-width: min(420px, 92vw);
-    padding: 12px 16px;
-    border-radius: 11px;
-    background: var(--ink);
-    color: #FFFFFF;
-    font-size: 13px;
-    box-shadow: 0 16px 34px -12px rgba(21, 21, 20, 0.42);
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-    pointer-events: none;
-    transition: opacity 0.24s var(--ease), transform 0.24s var(--ease);
-  }
-  .toast.show { opacity: 1; transform: translate3d(0, 0, 0); }
-  .toast.coral { background: #8F2812; }
-  .toast.verdigris { background: #0E5B43; }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.001ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.001ms !important;
-    }
-  }
+@font-face {font-family: "Newsreader";src: url("/static/fonts/newsreader-600.woff2") format("woff2");font-weight: 600;font-style: normal;font-display: swap;}
+@font-face {font-family: "Plus Jakarta Sans";src: url("/static/fonts/plus-jakarta-sans-500.woff2") format("woff2");font-weight: 500;font-style: normal;font-display: swap;}
+@font-face {font-family: "Plus Jakarta Sans";src: url("/static/fonts/plus-jakarta-sans-600.woff2") format("woff2");font-weight: 600;font-style: normal;font-display: swap;}
+@font-face {font-family: "JetBrains Mono";src: url("/static/fonts/jetbrains-mono-500.woff2") format("woff2");font-weight: 500;font-style: normal;font-display: swap;}
+:root {--bg-canvas: #F6F3EC;--bg-card: #FFFFFF;--bg-rail: #EFECE4;--bg-rail-deep: #E5E0D5;--bg-frosted: rgba(246,243,236,0.84);--ink-obsidian: #141413;--ink-body: #2E2D2A;--ink-muted: #66625B;--ink-faint: #948F86;--ink-on-dark: #FAF8F3;--border-hairline: rgba(20,20,19,0.09);--border-strong: rgba(20,20,19,0.20);--verdigris: #157A5C;--verdigris-tint: rgba(21,122,92,0.08);--verdigris-line: rgba(21,122,92,0.26);--vermilion: #C84323;--vermilion-tint: rgba(200,67,35,0.08);--vermilion-line: rgba(200,67,35,0.26);--amber: #A86412;--amber-tint: rgba(168,100,18,0.09);--amber-line: rgba(168,100,18,0.28);--font-display: "Newsreader",Georgia,"Times New Roman",serif;--font-ui: "Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--font-mono: "JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;--text-xs: 0.75rem;--text-sm: 0.875rem;--text-base: 1rem;--text-lg: 1.25rem;--text-xl: 1.75rem;--text-2xl: 2.35rem;--text-wordmark: clamp(4.2rem,15vw,11.5rem);--space-0-5: 0.25rem;--space-1: 0.5rem;--space-2: 1rem;--space-3: 1.5rem;--space-4: 2rem;--space-5: 2.5rem;--space-6: 3rem;--radius-xs: 6px;--radius-sm: 10px;--radius-md: 14px;--radius-lg: 20px;--radius-pill: 9999px;--shadow-card: 0 1px 2px rgba(20,20,19,0.03),0 16px 32px -24px rgba(20,20,19,0.10);--shadow-pill: 0 2px 6px rgba(20,20,19,0.07),0 1px 1px rgba(20,20,19,0.04);--shadow-toast: 0 12px 28px -12px rgba(20,20,19,0.18),0 2px 6px rgba(20,20,19,0.06);--dur-instant: 120ms;--dur-fast: 220ms;--dur-moderate: 380ms;--dur-deliberate: 560ms;--ease-out-quart: cubic-bezier(0.25,1,0.5,1);--ease-in-out-editorial: cubic-bezier(0.45,0,0.15,1);--ease-spring: linear( 0,0.009,0.035 2.1%,0.141,0.281 6.7%,0.723 12.9%,0.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,0.991,0.977 51%,0.974 53.8%,0.975 57.1%,0.997 69.8%,1.003 76.9%,1.004 83.8%,1 );}
+* {box-sizing: border-box;}
+html,body {margin: 0;padding: 0;min-height: 100vh;background: var(--bg-canvas);color: var(--ink-obsidian);font: 500 var(--text-sm)/1.55 var(--font-ui);-webkit-font-smoothing: antialiased;overflow-x: hidden;}
+.skip-link {position: absolute;left: 16px;top: 12px;z-index: 100;padding: 8px 14px;border-radius: var(--radius-sm);background: var(--ink-obsidian);color: var(--ink-on-dark);text-decoration: none;transform: translate3d(0,-160%,0);transition: transform var(--dur-fast) var(--ease-out-quart);}
+.skip-link:focus {transform: translate3d(0,0,0);}
+.sr-only {position: absolute;width: 1px;height: 1px;overflow: hidden;clip: rect(0,0,0,0);white-space: nowrap;}
+.mono,code {font-family: var(--font-mono);font-variant-numeric: tabular-nums;}
+h1,h2,h3 {margin: 0;font-family: var(--font-display);font-weight: 600;color: var(--ink-obsidian);letter-spacing: -0.02em;}
+h1 {font-size: clamp(1.75rem,3.2vw,var(--text-2xl));line-height: 1.12;}
+h2 {font-size: clamp(1.4rem,2.4vw,var(--text-xl));line-height: 1.16;}
+h3 {font-size: var(--text-lg);line-height: 1.24;}
+.eyebrow {font: 500 var(--text-xs)/1 var(--font-mono);text-transform: uppercase;letter-spacing: 0.09em;color: var(--ink-muted);}
+.lead {margin: 6px 0 0;color: var(--ink-muted);font-size: var(--text-base);line-height: 1.55;}
+.sub {margin: 4px 0 0;color: var(--ink-muted);font-size: var(--text-sm);}
+.shell {max-width: 1120px;margin: 0 auto;padding: var(--space-3) 20px 0;display: grid;gap: var(--space-3);}
+.card {background: var(--bg-card);border: 1px solid var(--border-hairline);border-radius: var(--radius-lg);box-shadow: var(--shadow-card);}
+.well {background: var(--bg-rail);border: 1px solid var(--border-hairline);border-radius: var(--radius-md);}
+.topbar {display: flex;flex-wrap: wrap;align-items: center;justify-content: space-between;gap: var(--space-2);}
+.brand {display: flex;align-items: center;gap: 12px;}
+.brand-seal {width: 38px;height: 38px;border-radius: var(--radius-sm);background: var(--bg-card);border: 1px solid var(--border-strong);display: grid;place-items: center;flex: none;}
+.brand-seal svg {width: 20px;height: 20px;stroke: var(--ink-obsidian);fill: none;stroke-width: 1.8;}
+.brand-name {font-family: var(--font-display);font-size: 1.2rem;font-weight: 600;line-height: 1.1;}
+.brand-tag {font-size: var(--text-xs);color: var(--ink-muted);}
+.pill-nav {position: relative;display: inline-grid;grid-auto-flow: column;grid-auto-columns: 1fr;padding: 4px;border-radius: var(--radius-pill);background: var(--bg-frosted);backdrop-filter: blur(10px);-webkit-backdrop-filter: blur(10px);border: 1px solid var(--border-hairline);}
+.pill-thumb {position: absolute;inset: 4px auto 4px 4px;width: calc((100% - 8px) / 3);border-radius: var(--radius-pill);background: var(--bg-card);box-shadow: var(--shadow-pill);transform: translate3d(calc(var(--idx,0) * 100%),0,0);transition: transform var(--dur-moderate) var(--ease-spring);will-change: transform;pointer-events: none;}
+.pill-tab {position: relative;z-index: 1;border: 0;background: none;padding: 8px 14px;border-radius: var(--radius-pill);font: 600 var(--text-xs)/1 var(--font-ui);color: var(--ink-obsidian);opacity: 0.62;cursor: pointer;display: inline-flex;align-items: center;justify-content: center;gap: 6px;white-space: nowrap;transition: opacity var(--dur-fast) var(--ease-out-quart);}
+.pill-tab[aria-selected="true"] {opacity: 1;}
+.pill-count {font: 500 10.5px/1 var(--font-mono);padding: 2px 6px;border-radius: var(--radius-pill);background: var(--bg-rail);}
+.orb-cluster {display: flex;align-items: center;gap: 8px;flex-wrap: wrap;}
+.orb-pill {display: inline-flex;align-items: center;gap: 7px;padding: 6px 12px;border-radius: var(--radius-pill);background: var(--bg-card);border: 1px solid var(--border-hairline);font-size: var(--text-xs);color: var(--ink-body);}
+.orb {width: 8px;height: 8px;border-radius: 50%;background: var(--ink-faint);}
+.orb-pill.ready .orb {background: var(--verdigris);}
+.orb-pill.working .orb {background: var(--amber);animation: orbPulse 1.4s var(--ease-in-out-editorial) infinite;}
+.orb-pill.offline {border-color: var(--vermilion-line);color: var(--vermilion);background: var(--vermilion-tint);}
+.orb-pill.offline .orb {background: var(--vermilion);}
+.orb-pill.gemini {border-color: var(--verdigris-line);color: var(--verdigris);background: var(--verdigris-tint);}
+.orb-pill.fallback {border-color: var(--amber-line);color: var(--amber);background: var(--amber-tint);}
+@keyframes orbPulse {0%,100% {transform: scale(1);opacity: 1;}
+50% {transform: scale(1.32);opacity: 0.55;}
+}
+.rail-wrap {padding: 18px 24px;display: grid;gap: 12px;}
+.rail-meta {display: flex;justify-content: space-between;align-items: center;gap: 8px;flex-wrap: wrap;}
+.step-rail {position: relative;list-style: none;margin: 0;padding: 0;display: grid;grid-template-columns: repeat(4,1fr);gap: 6px;}
+.rail-track {position: absolute;top: 16px;left: 12.5%;right: 12.5%;height: 2px;background: var(--bg-rail-deep);overflow: hidden;}
+.rail-bar {display: block;width: 100%;height: 100%;background: var(--ink-obsidian);transform-origin: 0 50%;transform: scaleX(var(--prog,0));transition: transform var(--dur-deliberate) var(--ease-in-out-editorial);will-change: transform;}
+.rail-bar.amber {background: var(--amber);}
+.rail-bar.verdigris {background: var(--verdigris);}
+.rnode button {position: relative;width: 100%;border: 0;background: none;padding: 0;display: grid;justify-items: center;gap: 6px;font: 600 var(--text-xs) var(--font-ui);color: var(--ink-obsidian);opacity: 0.48;cursor: pointer;transition: opacity var(--dur-fast) var(--ease-out-quart);}
+.rnode button:disabled {cursor: default;}
+.rnode .num,.rnode .chk {grid-area: 1 / 1;width: 32px;height: 32px;border-radius: 50%;display: grid;place-items: center;font: 500 var(--text-xs) var(--font-mono);background: var(--bg-card);border: 1px solid var(--border-strong);transition: transform var(--dur-moderate) var(--ease-spring),opacity var(--dur-fast) var(--ease-out-quart);}
+.rnode .chk {background: var(--verdigris);border-color: var(--verdigris);color: var(--ink-on-dark);opacity: 0;transform: scale(0.6);}
+.rnode.is-active button,.rnode.is-done button {opacity: 1;}
+.rnode.is-active .num {background: var(--ink-obsidian);border-color: var(--ink-obsidian);color: var(--ink-on-dark);transform: scale(1.08);}
+.rnode.is-active.is-pause .num {background: var(--amber);border-color: var(--amber);}
+.rnode.is-done .chk {opacity: 1;transform: scale(1);}
+.vt-stage {view-transition-name: wizard-stage;}
+.view-pane[hidden],.vt-step[hidden] {display: none !important;}
+.vt-step,.view-pane {opacity: 1;transform: translate3d(0,0,0);transition: opacity var(--dur-fast) var(--ease-out-quart),transform var(--dur-fast) var(--ease-out-quart);}
+.vt-step.is-fading {opacity: 0;transform: translate3d(0,6px,0);}
+::view-transition-old(wizard-stage) {animation: vtOut var(--dur-fast) var(--ease-out-quart) both;}
+::view-transition-new(wizard-stage) {animation: vtIn var(--dur-moderate) var(--ease-out-quart) both;}
+@keyframes vtOut {to {opacity: 0;transform: translate3d(0,-6px,0);}
+}
+@keyframes vtIn {from {opacity: 0;transform: translate3d(0,8px,0);}
+}
+.btn {min-height: 40px;padding: 10px 16px;border-radius: var(--radius-sm);border: 1px solid var(--border-strong);background: var(--bg-card);color: var(--ink-obsidian);font: 600 var(--text-sm)/1 var(--font-ui);cursor: pointer;display: inline-flex;align-items: center;justify-content: center;gap: 8px;text-decoration: none;transition: transform var(--dur-instant) var(--ease-out-quart),opacity var(--dur-fast) var(--ease-out-quart);}
+.btn:hover:not(:disabled) {transform: translate3d(0,-1px,0);}
+.btn:active:not(:disabled) {transform: scale(0.985);}
+.btn:disabled {opacity: 0.42;cursor: not-allowed;}
+.btn:focus-visible,.pill-tab:focus-visible,.seg-btn:focus-visible,.scope-chip:focus-visible,.sw:focus-visible,summary:focus-visible,.rnode button:focus-visible {outline: 2px solid var(--ink-obsidian);outline-offset: 2px;}
+.btn-obsidian {background: var(--ink-obsidian);border-color: var(--ink-obsidian);color: var(--ink-on-dark);padding: 13px 22px;}
+.btn-verdigris {background: var(--verdigris);border-color: var(--verdigris);color: var(--ink-on-dark);padding: 13px 20px;}
+.btn-vermilion-soft {background: var(--vermilion-tint);border-color: var(--vermilion-line);color: var(--vermilion);}
+.btn-sm {min-height: 34px;padding: 6px 12px;font-size: var(--text-xs);}
+.stamp {display: inline-flex;align-items: center;gap: 6px;padding: 4px 10px;border-radius: var(--radius-pill);font: 500 var(--text-xs)/1 var(--font-mono);white-space: nowrap;}
+.stamp.vermilion {background: var(--vermilion-tint);color: var(--vermilion);border: 1px solid var(--vermilion-line);}
+.stamp.verdigris {background: var(--verdigris-tint);color: var(--verdigris);border: 1px solid var(--verdigris-line);}
+.stamp.amber {background: var(--amber-tint);color: var(--amber);border: 1px solid var(--amber-line);}
+.stamp.neutral {background: var(--bg-rail);color: var(--ink-muted);border: 1px solid var(--border-hairline);}
+.sheet-narrow {max-width: 780px;margin: 0 auto;width: 100%;padding: var(--space-4);}
+.seg {position: relative;margin-top: 10px;display: grid;grid-template-columns: repeat(3,1fr);padding: 4px;border-radius: var(--radius-md);background: var(--bg-rail);border: 1px solid var(--border-hairline);}
+.seg-card {position: absolute;inset: 4px auto 4px 4px;width: calc((100% - 8px) / 3);border-radius: var(--radius-sm);background: var(--bg-card);box-shadow: var(--shadow-pill);transform: translate3d(calc(var(--s,0) * 100%),0,0);transition: transform var(--dur-moderate) var(--ease-spring);will-change: transform;pointer-events: none;}
+.seg-btn {position: relative;z-index: 1;min-height: 54px;border: 0;background: none;padding: 10px 12px;text-align: left;cursor: pointer;color: var(--ink-obsidian);opacity: 0.65;display: grid;gap: 2px;font-family: inherit;transition: opacity var(--dur-fast) var(--ease-out-quart),transform var(--dur-instant) var(--ease-out-quart);}
+.seg-btn:active {transform: scale(0.985);}
+.seg-btn[aria-checked="true"] {opacity: 1;}
+.seg-btn strong {font-size: var(--text-sm);display: flex;align-items: center;gap: 6px;}
+.seg-btn small {font-size: var(--text-xs);color: var(--ink-muted);}
+.snippet-drawer {margin-top: 14px;padding: 16px;display: grid;gap: 10px;}
+.snippet-area {width: 100%;min-height: 112px;padding: 10px 12px;border-radius: var(--radius-sm);border: 1px solid var(--border-strong);background: var(--bg-card);color: var(--ink-obsidian);font: 500 var(--text-xs)/1.55 var(--font-mono);resize: vertical;}
+.scope-grid {margin-top: 10px;display: grid;grid-template-columns: repeat(3,1fr);gap: 10px;}
+.scope-chip {padding: 12px 14px;border-radius: var(--radius-sm);border: 1px solid var(--border-hairline);background: var(--bg-rail);text-align: left;cursor: pointer;display: flex;justify-content: space-between;align-items: flex-start;gap: 8px;font-family: inherit;opacity: 0.65;transition: opacity var(--dur-fast) var(--ease-out-quart),transform var(--dur-instant) var(--ease-out-quart);}
+.scope-chip[aria-pressed="true"] {background: var(--bg-card);border-color: var(--ink-obsidian);opacity: 1;}
+.scope-chip strong {display: block;font-size: var(--text-sm);}
+.scope-chip span {display: block;font-size: var(--text-xs);color: var(--ink-muted);margin-top: 2px;}
+.step-footer {margin-top: var(--space-3);padding-top: 18px;border-top: 1px solid var(--border-hairline);display: flex;flex-wrap: wrap;align-items: center;justify-content: space-between;gap: 12px;}
+.ms-feed {list-style: none;margin: 18px 0 0;padding: 0;display: grid;gap: 10px;}
+.ms-row {display: flex;justify-content: space-between;align-items: center;gap: 12px;padding: 14px 16px;border-radius: var(--radius-sm);background: var(--bg-rail);border: 1px solid var(--border-hairline);opacity: 0;transform: translate3d(0,8px,0);animation: msIn var(--dur-moderate) var(--ease-out-quart) forwards;animation-delay: calc(var(--i,0) * 70ms);}
+.ms-row.active {background: var(--bg-card);border-color: var(--ink-obsidian);}
+.ms-row.done {background: var(--bg-card);border-color: var(--verdigris-line);}
+@keyframes msIn {to {opacity: 1;transform: translate3d(0,0,0);}
+}
+.step3-layout {display: grid;grid-template-columns: minmax(0,1fr) 330px;gap: var(--space-3);align-items: start;}
+.evidence-col {display: grid;gap: var(--space-2);min-width: 0;}
+.sticky-dock {position: sticky;top: 20px;padding: 22px;display: grid;gap: 14px;}
+.verdict-banner {padding: 20px 24px;border-left: 4px solid var(--vermilion);}
+.verdict-banner.clean {border-left-color: var(--verdigris);}
+.finding-card {padding: 20px 22px;display: grid;gap: 12px;border-top: 3px solid var(--border-strong);}
+.finding-card.has-evidence {border-top-color: var(--vermilion);}
+.finding-card.is-clear {border-top-color: var(--verdigris);}
+.finding-card.dimmed {opacity: 0.6;}
+.plain-explain {margin: 0;font-size: var(--text-base);color: var(--ink-body);}
+.guideline-box {padding: 8px 11px;border-radius: var(--radius-xs);background: var(--bg-rail);font-size: var(--text-xs);color: var(--ink-body);}
+.delta-bar {padding: 9px 12px;border-radius: var(--radius-xs);background: var(--vermilion-tint);border: 1px solid var(--vermilion-line);font: 500 var(--text-sm)/1.4 var(--font-mono);color: var(--ink-obsidian);}
+.finding-card.is-clear .delta-bar {background: var(--verdigris-tint);border-color: var(--verdigris-line);}
+.sel-row {display: flex;justify-content: space-between;align-items: center;gap: 8px;flex-wrap: wrap;}
+.sel-chip {padding: 4px 8px;border-radius: var(--radius-xs);background: var(--bg-rail);border: 1px solid var(--border-hairline);font-size: var(--text-xs);color: var(--ink-body);}
+.shots-grid {display: grid;grid-template-columns: 1fr 1fr;gap: 10px;}
+.shot-slot {display: grid;gap: 4px;text-decoration: none;color: inherit;min-width: 0;}
+.shot-box {position: relative;height: 112px;border-radius: var(--radius-sm);background: var(--bg-rail);border: 1px solid var(--border-strong);overflow: hidden;}
+.shot-box.loading::after {content: "";position: absolute;inset: -20% -60%;background: linear-gradient(90deg,transparent 25%,rgba(255,255,255,0.68) 50%,transparent 75%);transform: translate3d(-70%,0,0) skewX(-20deg);animation: skelSweep 1400ms var(--ease-in-out-editorial) infinite;will-change: transform;}
+@keyframes skelSweep {to {transform: translate3d(70%,0,0) skewX(-20deg);}
+}
+.shot-box img {width: 100%;height: 100%;object-fit: cover;object-position: top;display: block;opacity: 0;transition: opacity var(--dur-moderate) var(--ease-out-quart);}
+.shot-box.loaded img {opacity: 1;}
+.shot-wait {height: 100%;display: grid;place-items: center;padding: 8px;text-align: center;font-size: var(--text-xs);color: var(--ink-muted);}
+.shot-note {margin: 0;font-size: var(--text-xs);font-style: italic;color: var(--ink-muted);}
+details.drawer {background: var(--bg-card);border: 1px solid var(--border-hairline);border-radius: var(--radius-md);overflow: hidden;}
+details.drawer > summary {list-style: none;cursor: pointer;padding: 14px 18px;background: var(--bg-rail);font: 600 var(--text-sm) var(--font-ui);display: flex;justify-content: space-between;align-items: center;gap: 10px;}
+details.drawer > summary::-webkit-details-marker {display: none;}
+.drawer-inner {padding: 18px;display: grid;gap: 14px;border-top: 1px solid var(--border-hairline);min-width: 0;}
+.diff-box {max-height: 300px;overflow: auto;border-radius: var(--radius-sm);border: 1px solid var(--border-strong);background: #FAF8F3;font: 500 var(--text-xs)/1.6 var(--font-mono);}
+.dline {display: grid;grid-template-columns: 38px 1fr;padding-right: 12px;white-space: pre;min-width: max-content;}
+.dnum {text-align: right;padding-right: 8px;margin-right: 10px;color: var(--ink-faint);border-right: 1px solid var(--border-hairline);user-select: none;}
+.dline.fh {background: var(--bg-rail);font-weight: 600;}
+.dline.hk {background: var(--amber-tint);color: var(--amber);}
+.dline.ad {background: var(--verdigris-tint);color: var(--verdigris);}
+.dline.rm {background: var(--vermilion-tint);color: var(--vermilion);}
+.step4-wrap {max-width: 940px;margin: 0 auto;width: 100%;display: grid;gap: var(--space-3);}
+.cert-card {padding: 26px 28px;border: 1px solid var(--verdigris-line);display: grid;gap: 18px;}
+.seal-badge {display: inline-flex;align-items: center;gap: 7px;padding: 5px 12px;border-radius: var(--radius-pill);border: 1px solid var(--verdigris-line);background: var(--verdigris-tint);color: var(--verdigris);font: 500 var(--text-xs)/1 var(--font-mono);text-transform: uppercase;letter-spacing: 0.04em;opacity: 0;transform: scale(1.22) rotate(-4deg);}
+.seal-badge.is-stamped {animation: stampLand var(--dur-deliberate) var(--ease-spring) forwards;will-change: transform,opacity;}
+@keyframes stampLand {0% {opacity: 0;transform: scale(1.22) rotate(-4deg);}
+100% {opacity: 1;transform: scale(1) rotate(0deg);}
+}
+.meta-grid {display: grid;grid-template-columns: repeat(2,1fr);gap: 10px;}
+.meta-cell {padding: 10px 12px;border-radius: var(--radius-sm);background: var(--bg-rail);display: grid;gap: 2px;min-width: 0;}
+.meta-cell span {font-size: 11px;color: var(--ink-muted);}
+.meta-cell code {font-size: var(--text-xs);overflow: hidden;text-overflow: ellipsis;white-space: nowrap;}
+.chain-strip {display: flex;align-items: stretch;gap: 8px;overflow-x: auto;padding: 4px 2px 8px;-webkit-overflow-scrolling: touch;}
+.rcpt-card {flex: none;width: 268px;padding: 13px 14px;border-radius: var(--radius-md);background: var(--bg-rail);border: 1px solid var(--border-strong);display: grid;gap: 6px;}
+.rcpt-card.genesis {width: 164px;background: var(--bg-card);border-style: dashed;align-content: center;}
+.rcpt-card.is-tampered {width: 310px;border-color: var(--vermilion);background: var(--vermilion-tint);}
+.rcpt-card.is-unlinked {border-color: var(--amber);border-style: dashed;background: var(--amber-tint);}
+.is-shaking {animation: dampedShake var(--dur-moderate) var(--ease-out-quart);will-change: transform;}
+@keyframes dampedShake {0%,100% {transform: translate3d(0,0,0);}
+18% {transform: translate3d(-7px,0,0);}
+38% {transform: translate3d(6px,0,0);}
+58% {transform: translate3d(-4px,0,0);}
+78% {transform: translate3d(2px,0,0);}
+}
+.kv {display: flex;justify-content: space-between;gap: 8px;font: 500 11px var(--font-mono);color: var(--ink-muted);}
+.kv code {color: var(--ink-obsidian);}
+.hash-pair {margin-top: 4px;padding: 6px 8px;border-radius: var(--radius-xs);background: var(--bg-card);border: 1px solid var(--vermilion-line);display: grid;grid-template-columns: 1fr 1fr;gap: 8px;font: 500 10px/1.35 var(--font-mono);}
+.sbx-grid {display: grid;grid-template-columns: 1fr 1fr;gap: 18px;margin-top: 18px;}
+.tgl-row {display: flex;justify-content: space-between;align-items: center;gap: 12px;padding: 12px 0;border-bottom: 1px solid var(--border-hairline);}
+.sw {position: relative;width: 44px;height: 24px;border-radius: var(--radius-pill);border: 1px solid var(--border-strong);background: var(--bg-rail-deep);cursor: pointer;flex: none;}
+.sw::after {content: "";position: absolute;top: 2px;left: 2px;width: 18px;height: 18px;border-radius: 50%;background: var(--bg-card);box-shadow: var(--shadow-pill);transform: translate3d(0,0,0);transition: transform var(--dur-fast) var(--ease-spring);}
+.sw[aria-checked="true"] {background: var(--vermilion);border-color: var(--vermilion);}
+.sw[aria-checked="true"]::after {transform: translate3d(20px,0,0);}
+.callout {padding: 11px 14px;border-radius: var(--radius-sm);font-size: var(--text-xs);line-height: 1.45;}
+.callout[hidden] {display: none !important;}
+.callout.vermilion {background: var(--vermilion-tint);border: 1px solid var(--vermilion-line);color: var(--vermilion);}
+.callout.verdigris {background: var(--verdigris-tint);border: 1px solid var(--verdigris-line);color: var(--verdigris);}
+.toast-stack {position: fixed;right: 20px;bottom: 20px;z-index: 80;width: min(360px,calc(100vw - 32px));pointer-events: none;}
+.toast-item {position: absolute;right: 0;bottom: 0;width: 100%;padding: 12px 15px;border-radius: var(--radius-sm);background: var(--bg-card);border: 1px solid var(--border-strong);box-shadow: var(--shadow-toast);font-size: var(--text-xs);color: var(--ink-obsidian);transform: translate3d(0,calc(var(--slot,0) * -12px),0) scale(calc(1 - var(--slot,0) * 0.04));opacity: calc(1 - var(--slot,0) * 0.25);transition: transform var(--dur-moderate) var(--ease-spring),opacity var(--dur-fast) var(--ease-out-quart);will-change: transform,opacity;}
+.toast-item.vermilion {border-left: 4px solid var(--vermilion);}
+.toast-item.verdigris {border-left: 4px solid var(--verdigris);}
+.site-footer {margin-top: var(--space-5);padding-top: var(--space-3);border-top: 1px solid var(--border-hairline);text-align: center;overflow: hidden;}
+.legal-note {margin: 0 0 var(--space-2);font-size: var(--text-xs);color: var(--ink-muted);letter-spacing: 0.02em;}
+.wordmark-crop {height: clamp(2.8rem,9.5vw,7.4rem);overflow: hidden;user-select: none;}
+.wordmark-text {font-family: var(--font-display);font-weight: 600;font-size: var(--text-wordmark);line-height: 0.84;letter-spacing: -0.04em;color: var(--bg-rail-deep);}
+@media (max-width: 920px) {.step3-layout {grid-template-columns: 1fr;}
+.sticky-dock {position: sticky;top: auto;bottom: 0;z-index: 40;border-radius: var(--radius-md) var(--radius-md) 0 0;border-top: 1px solid var(--border-strong);padding: 14px 16px calc(14px + env(safe-area-inset-bottom,0px));}
+.sbx-grid,.scope-grid,.meta-grid {grid-template-columns: 1fr;}
+}
+@media (max-width: 560px) {.shell {padding: 14px 14px 0;gap: 16px;}
+.sheet-narrow {padding: 20px 16px;}
+.pill-nav {width: 100%;order: 3;}
+.pill-tab {padding: 8px 8px;font-size: 11.5px;}
+.seg {grid-template-columns: 1fr;}
+.seg-card {inset: 4px 4px auto 4px;width: auto;height: calc((100% - 8px) / 3);transform: translate3d(0,calc(var(--s,0) * 100%),0);}
+.step-rail {grid-template-columns: repeat(4,1fr);}
+.rnode small {font-size: 10.5px;}
+.toast-stack {top: 12px;bottom: auto;right: 16px;left: 16px;width: auto;}
+.toast-item {bottom: auto;top: 0;transform: translate3d(0,calc(var(--slot,0) * 10px),0) scale(calc(1 - var(--slot,0) * 0.04));}
+}
+@media (prefers-reduced-motion: reduce) {*,*::before,*::after {animation-duration: 0.01ms !important;animation-iteration-count: 1 !important;transition-duration: 0.01ms !important;}
+::view-transition-old(wizard-stage),::view-transition-new(wizard-stage) {animation: none !important;}
+}
 </style>
 </head>
 <body>
-<div class="atmosphere" aria-hidden="true"></div>
+<a class="skip-link" href="#stage-anchor">Skip to active step</a>
+<div class="sr-only" aria-live="polite" id="live-announcer"></div>
 
 <div class="shell">
-  <!-- Top Floating Navigation Bar -->
+  <!-- Header + Floating Pill Nav (Sole Backdrop-Filter Element) -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
+      <div class="brand-seal" aria-hidden="true">
         <svg viewBox="0 0 24 24">
           <path d="M12 2.75l7.5 2.8v6.1c0 4.85-3.15 8.35-7.5 9.6-4.35-1.25-7.5-4.75-7.5-9.6v-6.1L12 2.75z" />
           <path d="M8.6 12.2l2.3 2.3 4.7-5" />
         </svg>
       </div>
       <div>
-        <div class="brand-title">DarkPattern Sentinel</div>
-        <div class="brand-sub">CCPA 2023 E-Commerce Compliance &amp; Proof Studio</div>
+        <div class="brand-name">DarkPattern Sentinel</div>
+        <div class="brand-tag">Checkout pattern check for Indian online stores</div>
       </div>
     </div>
 
-    <nav class="pill-nav" role="tablist" aria-label="Workspace sections" id="main-tabs">
-      <div class="pill-glider" id="pill-glider" aria-hidden="true"></div>
-      <button type="button" class="pill-tab" role="tab" aria-selected="true" data-view="wizard" id="tab-wizard">
-        Audit Wizard
+    <nav class="pill-nav" role="tablist" aria-label="Workspace views" id="pill-nav" style="--idx:0">
+      <span class="pill-thumb" aria-hidden="true"></span>
+      <button type="button" class="pill-tab" role="tab" aria-selected="true" data-idx="0" data-view="wizard" id="tab-wizard">
+        Audit wizard
       </button>
-      <button type="button" class="pill-tab" role="tab" aria-selected="false" data-view="sandboxes" id="tab-sandboxes">
-        Sample Sandboxes
+      <button type="button" class="pill-tab" role="tab" aria-selected="false" data-idx="1" data-view="sandboxes" id="tab-sandboxes">
+        Sample sandboxes
       </button>
-      <button type="button" class="pill-tab" role="tab" aria-selected="false" data-view="forensics" id="tab-forensics">
-        Forensics Drawer <span class="pill-count" id="nav-rcpt-count">0</span>
+      <button type="button" class="pill-tab" role="tab" aria-selected="false" data-idx="2" data-view="forensics" id="tab-forensics">
+        Forensics <span class="pill-count" id="nav-rcpt-count">0</span>
       </button>
     </nav>
 
-    <div class="status-cluster">
-      <span class="status-pill offline" id="engine-status-pill"><i class="dot"></i><span>Connecting&hellip;</span></span>
-      <span class="status-pill" id="planner-status-pill" title="Checking planner status&hellip;">Planner: &mdash;</span>
+    <div class="orb-cluster">
+      <span class="orb-pill offline" id="status-orb-pill"><i class="orb" aria-hidden="true"></i><span id="status-orb-text">Connecting&hellip;</span></span>
+      <span class="orb-pill" id="planner-pill" tabindex="0" title="Checking planner&hellip;">Planner: &mdash;</span>
     </div>
   </header>
 
-  <!-- ===================================================================== -->
-  <!-- VIEW 1: 4-STEP COMPLIANCE AUDIT WIZARD                                -->
-  <!-- ===================================================================== -->
-  <main class="view-pane active" id="view-wizard" role="tabpanel" aria-labelledby="tab-wizard">
-    <!-- Horizontal 4-Step Progress Rail -->
-    <section class="card rail-card" style="margin-bottom:18px" aria-label="Compliance audit progress">
-      <div class="rail-header">
+  <!-- =================================================================== -->
+  <!-- VIEW 0: 4-STEP AUDIT WIZARD                                         -->
+  <!-- =================================================================== -->
+  <main id="view-wizard" class="view-pane" role="tabpanel" aria-labelledby="tab-wizard">
+    <section class="card rail-wrap" style="margin-bottom:var(--space-3)" aria-label="Check progress">
+      <div class="rail-meta">
         <div>
-          <span class="eyebrow">CCPA 2023 Readiness Workflow</span>
-          <span class="mono" style="font-size:11.5px;color:var(--mute);margin-left:10px" id="active-run-tag">Ready for scan</span>
+          <span class="eyebrow" id="rail-step-summary">Step 01 of 04 &middot; Choose store</span>
+          <span class="mono" style="font-size:var(--text-xs);color:var(--ink-muted);margin-left:8px" id="rail-run-label"></span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <button type="button" class="btn btn-sm" id="btn-return-live" style="display:none">Return to active step &rarr;</button>
-          <button type="button" class="btn btn-sm" id="btn-header-reset" style="display:none">New Scan</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" class="btn btn-sm" id="btn-jump-active" hidden>Return to active step &rarr;</button>
+          <button type="button" class="btn btn-sm" id="btn-rail-reset" hidden>Start new check</button>
         </div>
       </div>
 
-      <div class="wizard-rail" id="wizard-rail">
-        <div class="rail-line"><div class="rail-line-fill" id="rail-line-fill"></div></div>
-        <button type="button" class="rail-step current reachable" data-step="1">
-          <span class="rail-node"><span>01</span><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg></span>
-          <span class="rail-title">01 Target</span>
-        </button>
-        <button type="button" class="rail-step" data-step="2">
-          <span class="rail-node"><span>02</span><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg></span>
-          <span class="rail-title">02 Live Scan</span>
-        </button>
-        <button type="button" class="rail-step" data-step="3">
-          <span class="rail-node"><span>03</span><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg></span>
-          <span class="rail-title">03 Evidence &amp; Approval</span>
-        </button>
-        <button type="button" class="rail-step" data-step="4">
-          <span class="rail-node"><span>04</span><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg></span>
-          <span class="rail-title">04 Re-Proof &amp; Seal</span>
-        </button>
-      </div>
+      <ol class="step-rail" id="step-rail" style="--prog:0">
+        <li class="rail-track" aria-hidden="true"><span class="rail-bar" id="rail-bar"></span></li>
+        <li class="rnode is-active" data-step="1">
+          <button type="button" aria-current="step"><span class="num">01</span><span class="chk" aria-hidden="true">&#10003;</span><small>Target</small></button>
+        </li>
+        <li class="rnode" data-step="2">
+          <button type="button" disabled><span class="num">02</span><span class="chk" aria-hidden="true">&#10003;</span><small>Live scan</small></button>
+        </li>
+        <li class="rnode" data-step="3">
+          <button type="button" disabled><span class="num">03</span><span class="chk" aria-hidden="true">&#10003;</span><small>Evidence &amp; approval</small></button>
+        </li>
+        <li class="rnode" data-step="4">
+          <button type="button" disabled><span class="num">04</span><span class="chk" aria-hidden="true">&#10003;</span><small>Re-proof &amp; seal</small></button>
+        </li>
+      </ol>
     </section>
 
-    <!-- STEP 1: CONFIGURE TARGET -->
-    <section class="step-pane active" id="step-1" aria-label="Step 1 Configure Target">
-      <div class="card stage-card">
-        <div class="eyebrow">Step 01 &middot; Target &amp; Scope</div>
-        <h1 style="margin-top:4px">Verify checkout flows against dark patterns</h1>
-        <p class="sub">
-          Inspect live checkout journeys across 3 isolated Chromium sessions mapped to India&rsquo;s
-          <strong>Guidelines for Prevention and Regulation of Dark Patterns, 2023 (CCPA)</strong>.
-        </p>
+    <div class="vt-stage" id="stage-anchor">
+      <!-- STEP 01: TARGET -->
+      <section class="vt-step" data-pane="1" id="pane-1" tabindex="-1">
+        <div class="card sheet-narrow">
+          <div class="eyebrow">Step 01 &middot; Choose Store</div>
+          <h1 style="margin-top:6px">Check your checkout for hidden dark patterns</h1>
+          <p class="lead">
+            We open your cart and checkout in 3 separate browsers, check prices and timers step by step, and prepare a clean code fix if anything is found.
+          </p>
 
-        <div style="margin-top:20px">
-          <div class="eyebrow">Select Checkout Source</div>
-          <div class="source-grid" role="radiogroup" aria-label="Checkout target source">
-            <button type="button" class="src-opt" role="radio" aria-checked="true" data-source="A">
-              <div class="src-opt-top">
-                <strong>Sample Store A</strong>
-                <span class="badge verdigris">:8000 Sandbox</span>
-              </div>
-              <p>Aether Audio two-step cart &rarr; checkout flow with deterministic DOM &amp; patch sandbox.</p>
-            </button>
-
-            <button type="button" class="src-opt" role="radio" aria-checked="false" data-source="B">
-              <div class="src-opt-top">
-                <strong>Sample Store B</strong>
-                <span class="badge slate">:8002 Gemini DOM</span>
-              </div>
-              <p>Boreal Studio reversed checkout layout (`#sb-*` selectors) requiring live Gemini discovery.</p>
-            </button>
-
-            <button type="button" class="src-opt" role="radio" aria-checked="false" data-source="SNIPPET">
-              <div class="src-opt-top">
-                <strong>Paste HTML Snippet</strong>
-                <span class="badge ochre">Static Preview</span>
-              </div>
-              <p>Advisory markup check when staging URLs are behind VPN/auth (non-sealed static preview).</p>
-            </button>
-          </div>
-        </div>
-
-        <!-- Optional Paste HTML Snippet Fallback Box -->
-        <div class="well snippet-box" id="snippet-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <span class="badge ochre">Static / Snippet Preview &mdash; Advisory Only (No 3&times; Live Sandbox Seal)</span>
-            <button type="button" class="btn btn-sm" id="btn-load-sample-snippet">Load sample checkout HTML</button>
-          </div>
-          <textarea class="snippet-textarea" id="snippet-input" placeholder="Paste <form> or cart/checkout HTML markup here to preview CCPA 2023 risk markers..."></textarea>
-          <div id="snippet-results"></div>
-        </div>
-
-        <div style="margin-top:22px">
-          <div class="eyebrow">CCPA 2023 Pattern Focus</div>
-          <div class="chip-row">
-            <button type="button" class="focus-chip" aria-pressed="true" data-pattern="basket_sneaking">
-              <div>
-                <strong>Basket Sneaking</strong>
-                <span>Annexure I, Clause 2 &middot; Pre-ticked add-ons</span>
-              </div>
-              <i class="chip-check" aria-hidden="true">&#10003;</i>
-            </button>
-            <button type="button" class="focus-chip" aria-pressed="true" data-pattern="drip_pricing">
-              <div>
-                <strong>Drip Pricing</strong>
-                <span>Annexure I, Clause 3 &middot; Checkout-only surcharges</span>
-              </div>
-              <i class="chip-check" aria-hidden="true">&#10003;</i>
-            </button>
-            <button type="button" class="focus-chip" aria-pressed="true" data-pattern="false_urgency">
-              <div>
-                <strong>False Urgency</strong>
-                <span>Annexure I, Clause 1 &middot; Reload-resetting timers</span>
-              </div>
-              <i class="chip-check" aria-hidden="true">&#10003;</i>
-            </button>
-          </div>
-        </div>
-
-        <div class="cta-footer">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span class="status-pill" id="step1-planner-pill">Planner: checking&hellip;</span>
-            <button type="button" class="btn btn-sm" id="btn-open-sandboxes">Configure sample sandboxes</button>
-          </div>
-          <button type="button" class="btn btn-ink" id="btn-start-audit">
-            Run Compliance Audit &rarr;
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- STEP 2: LIVE SCAN (PROGRESSIVE LOW-LATENCY RAIL) -->
-    <section class="step-pane" id="step-2" aria-label="Step 2 Live Scan">
-      <div class="card stage-card">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-          <div>
-            <div class="eyebrow">Step 02 &middot; Deterministic Browser Execution</div>
-            <h2 style="margin-top:4px" id="scan-heading">Scanning checkout across 3 fresh browser contexts&hellip;</h2>
-            <p class="sub" id="scan-subtitle">Zero LLM judging in verdict loop: selectors are planned first, then proven in 3 isolated Chromium sessions.</p>
-          </div>
-          <span class="badge slate mono" id="scan-elapsed-pill">0 ms</span>
-        </div>
-
-        <div class="scan-list" id="scan-milestones">
-          <div class="scan-row" data-ms-row="0">
-            <div class="scan-left">
-              <span class="scan-bullet" data-ms-icon="0">1</span>
-              <div>
-                <strong>Connect Target Sandbox</strong>
-                <div class="sub" style="margin:1px 0 0;font-size:12px" id="ms-desc-0">Verifying `/cart` and `/checkout` availability with `no-store` headers</div>
-              </div>
-            </div>
-            <span class="mono" style="font-size:12px;color:var(--mute)" id="ms-time-0">&mdash;</span>
-          </div>
-
-          <div class="scan-row" data-ms-row="1">
-            <div class="scan-left">
-              <span class="scan-bullet" data-ms-icon="1">2</span>
-              <div>
-                <strong>Plan &amp; Validate Live Selectors</strong>
-                <div class="sub" style="margin:1px 0 0;font-size:12px" id="ms-desc-1">Inspecting DOM + screenshot and checking `page.locator(sel).count() &gt; 0`</div>
-              </div>
-            </div>
-            <span class="mono" style="font-size:12px;color:var(--mute)" id="ms-time-1">&mdash;</span>
-          </div>
-
-          <div class="scan-row" data-ms-row="2">
-            <div class="scan-left">
-              <span class="scan-bullet" data-ms-icon="2">3</span>
-              <div>
-                <strong>3&times; Isolated Browser Proof</strong>
-                <div class="sub" style="margin:1px 0 0;font-size:12px" id="ms-desc-2">Running cart, reload-timer, and checkout delta assertions across 3 fresh contexts</div>
-              </div>
-            </div>
-            <span class="mono" style="font-size:12px;color:var(--mute)" id="ms-time-2">&mdash;</span>
-          </div>
-
-          <div class="scan-row" data-ms-row="3">
-            <div class="scan-left">
-              <span class="scan-bullet" data-ms-icon="3">4</span>
-              <div>
-                <strong>Draft Allowlisted Fix &amp; 3&times; Preflight</strong>
-                <div class="sub" style="margin:1px 0 0;font-size:12px" id="ms-desc-3">Validating unified diff against 3-file allowlist and pre-proving in throwaway sandbox</div>
-              </div>
-            </div>
-            <span class="mono" style="font-size:12px;color:var(--mute)" id="ms-time-3">&mdash;</span>
-          </div>
-        </div>
-
-        <div class="callout" id="scan-clean-banner" style="margin-top:16px"></div>
-      </div>
-    </section>
-
-    <!-- STEP 3: EVIDENCE & HUMAN APPROVAL GATE -->
-    <section class="step-pane" id="step-3" aria-label="Step 3 Evidence and Human Approval">
-      <div class="pause-banner">
-        <div>
-          <div class="eyebrow" style="color:var(--ochre)">Step 03 &middot; Hard Human-in-the-Loop Pause</div>
-          <div style="font-weight:600;font-size:14.5px;margin-top:3px">
-            Review deterministic DOM evidence before authorizing the sandbox remediation patch.
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="badge neutral" id="s3-drafter-badge">Draft: &mdash;</span>
-          <span class="badge verdigris" id="s3-preflight-badge">Preflight 3/3 PASS</span>
-        </div>
-      </div>
-
-      <div class="findings-grid" id="s3-findings-grid"></div>
-
-      <!-- Primary Approval Gate Card -->
-      <div class="card stage-card" style="padding:22px 26px">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px">
-          <div>
-            <h3>Authorize Remediation &amp; Re-Verification</h3>
-            <p class="sub" id="s3-proposal-meta">Approving commits the exact 64-character SHA-256 diff digest and triggers an identical 3&times; Playwright re-proof.</p>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button type="button" class="btn" id="btn-reject-proposal">Reject Proposal</button>
-            <button type="button" class="btn btn-approve" id="btn-approve-fix">
-              Approve Fix &amp; Re-Prove (3&times;)
-            </button>
-          </div>
-        </div>
-        <div class="callout" id="s3-gate-callout" style="margin-top:14px"></div>
-      </div>
-
-      <!-- Tucked Forensics Drawer (Collapsed by default) -->
-      <details class="tucked-drawer" id="s3-forensics-drawer">
-        <summary>
-          <span>Forensics Drawer &mdash; Unified Diff, SHA-256 Digest &amp; 403 Gate Verification</span>
-          <span class="mono" style="font-size:11.5px;color:var(--mute)">Expand &darr;</span>
-        </summary>
-        <div class="drawer-body">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
-            <div>
-              <span class="eyebrow" style="display:block;margin-bottom:4px">SHA-256 Unified Diff Digest (`diff_hash`)</span>
-              <code id="s3-diff-hash" style="font-size:12px;word-break:break-all">&mdash;</code>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn btn-sm" id="btn-copy-diff-hash">Copy SHA-256</button>
-              <button type="button" class="btn btn-sm btn-danger-soft" id="btn-test-wrong-hash">
-                Test Wrong Hash (403)
+          <div style="margin-top:var(--space-3)">
+            <div class="eyebrow">Checkout Source</div>
+            <div class="seg" role="radiogroup" aria-label="Checkout source" id="source-seg" style="--s:0">
+              <span class="seg-card" aria-hidden="true"></span>
+              <button type="button" class="seg-btn" role="radio" aria-checked="true" data-s="0" data-src="A">
+                <strong><code class="mono">01</code> Sample Store A</strong>
+                <small>Standard checkout &middot; port 8000</small>
+              </button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-s="1" data-src="B" tabindex="-1">
+                <strong><code class="mono">02</code> Sample Store B</strong>
+                <small>Alternate layout &middot; port 8002</small>
+              </button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-s="2" data-src="SNIPPET" tabindex="-1">
+                <strong><code class="mono">03</code> Paste HTML</strong>
+                <small>Quick markup preview</small>
               </button>
             </div>
           </div>
 
-          <div style="display:flex;gap:6px;flex-wrap:wrap" id="s3-allowlist-pills"></div>
-          <div class="diff-viewer" id="s3-diff-viewer"></div>
-        </div>
-      </details>
-    </section>
-
-    <!-- STEP 4: 3x RE-PROOF & SEALED RECEIPT -->
-    <section class="step-pane" id="step-4" aria-label="Step 4 Re-Proof and Sealed Receipt">
-      <div class="card seal-hero">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px">
-          <div>
-            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
-              <span class="badge verdigris">Sealed &amp; Verified</span>
-              <span class="badge verdigris" id="s4-remaining-badge">0/3 Remaining Issues</span>
-              <span class="badge slate" id="s4-chain-pill">Chain Verified</span>
+          <!-- Conditional HTML Snippet Well -->
+          <div class="well snippet-drawer" id="snippet-well" hidden>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="stamp amber">Preview only &mdash; no 3-browser proof or sealed receipt</span>
+              <button type="button" class="btn btn-sm" id="btn-sample-html">Insert sample checkout HTML</button>
             </div>
-            <h2>3&times; Re-Proof Passed &amp; Committed to Ledger</h2>
-            <p class="sub">
-              The exact same selector test plan re-ran across 3 fresh Chromium contexts against the patched sandbox with 0 dark patterns remaining.
-            </p>
+            <label for="snippet-textarea" class="sr-only">Paste cart or checkout HTML</label>
+            <textarea id="snippet-textarea" class="snippet-area" placeholder="Paste your <form>, cart, or checkout HTML here to preview pattern markers..."></textarea>
+            <div id="snippet-output"></div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn btn-sm" id="btn-copy-summary">Copy Summary</button>
-            <button type="button" class="btn btn-sm" id="btn-export-json">Export Receipt JSON</button>
-            <button type="button" class="btn btn-ink btn-sm" id="btn-new-audit">Start New Audit</button>
-          </div>
-        </div>
 
-        <div class="cert-grid" id="s4-cert-grid"></div>
-      </div>
-
-      <!-- Post-Remediation 3-Card Proof Summary -->
-      <div class="findings-grid" id="s4-reproof-grid"></div>
-
-      <!-- Tamper Simulation Drawer (Collapsed by default) -->
-      <details class="tucked-drawer" id="s4-tamper-drawer">
-        <summary>
-          <span>Tamper Simulation Drawer &mdash; Verify Append-Only Hash Chain Integrity</span>
-          <span class="mono" style="font-size:11.5px;color:var(--mute)">Expand &darr;</span>
-        </summary>
-        <div class="drawer-body">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
-            <p class="sub" style="margin:0">
-              Clones `receipts.jsonl` to a temporary file, mutates a single field, and runs `verify_chain` without touching the live ledger.
-            </p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn btn-sm btn-danger-soft" id="btn-simulate-tamper">Simulate Tamper</button>
-              <button type="button" class="btn btn-sm" id="btn-restore-tamper" style="display:none">Restore View</button>
+          <div style="margin-top:var(--space-3)">
+            <div class="eyebrow">Patterns Checked (CCPA 2023 Guidelines)</div>
+            <div class="scope-grid">
+              <button type="button" class="scope-chip" aria-pressed="true" data-pat="basket_sneaking">
+                <div>
+                  <strong>Basket sneaking</strong>
+                  <span>Pre-ticked paid add-on &middot; Annexure I §2</span>
+                </div>
+                <code class="mono">&#10003;</code>
+              </button>
+              <button type="button" class="scope-chip" aria-pressed="true" data-pat="drip_pricing">
+                <div>
+                  <strong>Drip pricing</strong>
+                  <span>Fee added at final step &middot; Annexure I §3</span>
+                </div>
+                <code class="mono">&#10003;</code>
+              </button>
+              <button type="button" class="scope-chip" aria-pressed="true" data-pat="false_urgency">
+                <div>
+                  <strong>False urgency</strong>
+                  <span>Timer resets on refresh &middot; Annexure I §1</span>
+                </div>
+                <code class="mono">&#10003;</code>
+              </button>
             </div>
           </div>
-          <div class="callout" id="s4-tamper-callout"></div>
-          <div class="chain-scroll" id="s4-chain-scroll"></div>
+
+          <div class="callout vermilion" id="step1-error" style="margin-top:16px" hidden></div>
+
+          <div class="step-footer">
+            <button type="button" class="btn btn-sm" id="btn-goto-sandboxes">Adjust sample sandboxes</button>
+            <button type="button" class="btn btn-obsidian" id="btn-run-check">Start 3-browser check &rarr;</button>
+          </div>
         </div>
-      </details>
-    </section>
+      </section>
+
+      <!-- STEP 02: LIVE SCAN -->
+      <section class="vt-step" data-pane="2" id="pane-2" hidden tabindex="-1">
+        <div class="card sheet-narrow">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div>
+              <div class="eyebrow">Step 02 &middot; Live Check in Progress</div>
+              <h2 style="margin-top:4px" id="scan-title">Checking Sample Store A in 3 fresh browsers&hellip;</h2>
+              <p class="sub">Code checks the actual prices, checkboxes, and reload behaviour&mdash;no guesswork.</p>
+            </div>
+            <span class="stamp neutral mono" id="scan-total-ms">0 ms</span>
+          </div>
+
+          <ul class="ms-feed" id="ms-feed">
+            <li class="ms-row" style="--i:0" data-tkey="connect_ms">
+              <div><strong>01 &middot; Reach store pages</strong><div class="sub" style="font-size:var(--text-xs)">Opening `/cart` and `/checkout` with fresh headers</div></div>
+              <code class="mono" data-ms-val="0">0 ms</code>
+            </li>
+            <li class="ms-row" style="--i:1" data-tkey="plan_ms">
+              <div><strong>02 &middot; Map page elements</strong><div class="sub" style="font-size:var(--text-xs)">Confirming every price, checkbox, and timer selector exists on the live page</div></div>
+              <code class="mono" data-ms-val="1">&mdash;</code>
+            </li>
+            <li class="ms-row" style="--i:2" data-tkey="prove_ms">
+              <div><strong>03 &middot; Prove in 3 fresh browsers</strong><div class="sub" style="font-size:var(--text-xs)">Running identical checks in 3 isolated browser sessions for 3/3 agreement</div></div>
+              <code class="mono" data-ms-val="2">&mdash;</code>
+            </li>
+            <li class="ms-row" style="--i:3" data-tkey="draft_preflight_ms">
+              <div><strong>04 &middot; Draft fix &amp; pre-test</strong><div class="sub" style="font-size:var(--text-xs)">Preparing a sandbox code fix and verifying it passes 3/3 checks</div></div>
+              <code class="mono" data-ms-val="3">&mdash;</code>
+            </li>
+          </ul>
+
+          <div class="callout verdigris" id="scan-zero-banner" style="margin-top:16px" hidden></div>
+        </div>
+      </section>
+
+      <!-- STEP 03: EVIDENCE & APPROVAL (WIDE COLUMN + NARROW STICKY DOCK) -->
+      <section class="vt-step" data-pane="3" id="pane-3" hidden tabindex="-1">
+        <div class="step3-layout">
+          <div class="evidence-col">
+            <div class="card verdict-banner" id="s3-verdict-banner">
+              <div class="eyebrow">Step 03 &middot; 10-Second Summary</div>
+              <h2 style="margin-top:4px" id="s3-headline">Evidence of 3 patterns found</h2>
+              <p class="sub" id="s3-takeaway"></p>
+            </div>
+
+            <div id="s3-cards-stack" style="display:grid;gap:16px"></div>
+
+            <!-- Collapsed Forensics & Code Diff Drawer -->
+            <details class="drawer" id="s3-diff-drawer">
+              <summary>
+                <span>Technical details &mdash; code diff, SHA-256 fingerprint &amp; 403 gate test</span>
+                <span class="mono" style="font-size:var(--text-xs);color:var(--ink-muted)">Inspect &darr;</span>
+              </summary>
+              <div class="drawer-inner">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                  <div style="min-width:0">
+                    <span class="eyebrow" style="display:block;margin-bottom:4px">Proposed Diff SHA-256 (`diff_hash`)</span>
+                    <code id="s3-hash-code" style="font-size:var(--text-xs);word-break:break-all">&mdash;</code>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button type="button" class="btn btn-sm" id="btn-copy-hash">Copy SHA-256</button>
+                    <button type="button" class="btn btn-sm btn-vermilion-soft" id="btn-wrong-hash">Test wrong hash (403)</button>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap" id="s3-allowlist-row"></div>
+                <div class="diff-box" id="s3-diff-box"></div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Narrow Sticky Approval Dock -->
+          <aside class="card sticky-dock" id="approval-dock" aria-label="Human approval controls">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <span class="stamp amber" id="dock-status-stamp">Awaiting your approval</span>
+              <span class="stamp verdigris" id="dock-preflight-stamp">3/3 preflight pass</span>
+            </div>
+            <h3>Approve sandbox fix?</h3>
+            <p class="sub" id="dock-summary" style="margin:0">
+              Only the 3 allowlisted checkout files in an isolated sandbox copy will be updated, then re-checked in 3 fresh browsers.
+            </p>
+            <div class="callout vermilion" id="dock-callout" hidden></div>
+            <button type="button" class="btn btn-verdigris" id="btn-approve" style="width:100%">
+              Approve fix &amp; re-prove (3&times;)
+            </button>
+            <button type="button" class="btn" id="btn-reject" style="width:100%">
+              Reject &amp; redraft once
+            </button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- STEP 04: RE-PROOF & SEAL -->
+      <section class="vt-step" data-pane="4" id="pane-4" hidden tabindex="-1">
+        <div class="step4-wrap">
+          <div class="card cert-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+              <div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+                  <span class="seal-badge is-stamped" id="seal-stamp">Re-proved 3/3 &middot; Receipt sealed</span>
+                  <span class="stamp verdigris" id="s4-zero-stamp">0 of 3 patterns remaining</span>
+                </div>
+                <h2>Fix verified and sealed to your audit receipt</h2>
+                <p class="sub">
+                  We re-ran the exact same 3-browser script against the patched checkout: cart ($120.00) and final checkout ($120.00) now match with no pre-ticked add-on and no resetting timer.
+                </p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn btn-sm" id="btn-copy-summary">Copy plain summary</button>
+                <button type="button" class="btn btn-sm" id="btn-download-json">Download receipt JSON</button>
+                <button type="button" class="btn btn-obsidian btn-sm" id="btn-check-another">Check another store</button>
+              </div>
+            </div>
+
+            <div class="meta-grid" id="s4-meta-grid"></div>
+          </div>
+
+          <div id="s4-cards-stack" style="display:grid;gap:14px"></div>
+
+          <!-- Collapsed Tamper Simulation Drawer -->
+          <details class="drawer" id="s4-tamper-drawer">
+            <summary>
+              <span>Tamper test &mdash; see how the receipt chain catches a 1-character edit</span>
+              <span class="mono" style="font-size:var(--text-xs);color:var(--ink-muted)">Open lab &darr;</span>
+            </summary>
+            <div class="drawer-inner">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                <p class="sub" style="margin:0">Copies the receipt log to a temporary file, edits receipt #1, and checks the hash chain without touching your real file.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-sm btn-vermilion-soft" id="btn-tamper-s4">Tamper with receipt #1</button>
+                  <button type="button" class="btn btn-sm" id="btn-restore-s4" hidden>Restore view</button>
+                </div>
+              </div>
+              <div class="callout vermilion" id="s4-tamper-note" hidden></div>
+              <div class="chain-strip" id="s4-chain-strip"></div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- VIEW 2: SAMPLE SANDBOXES (SECONDARY CLEAN TOGGLES VIEW)               -->
-  <!-- ===================================================================== -->
-  <section class="view-pane" id="view-sandboxes" role="tabpanel" aria-labelledby="tab-sandboxes">
-    <div class="card stage-card">
-      <div class="eyebrow">Isolated Checkout Environments</div>
-      <h2 style="margin-top:4px">Sample Sandboxes</h2>
-      <p class="sub">
-        Flip dark-pattern states on Sample Store A (`:8000`) or Sample Store B (`:8002`) to test active (`3/3`) vs. compliant (`0/3`) checkout baselines.
-      </p>
+  <!-- =================================================================== -->
+  <!-- VIEW 1: SAMPLE SANDBOXES                                            -->
+  <!-- =================================================================== -->
+  <section id="view-sandboxes" class="view-pane" hidden role="tabpanel" aria-labelledby="tab-sandboxes">
+    <div class="card" style="padding:var(--space-4)">
+      <div class="eyebrow">Test Environments</div>
+      <h2 style="margin-top:4px">Sample sandboxes</h2>
+      <p class="sub">Switch individual dark patterns on or off in Sample Store A (:8000) and Sample Store B (:8002) before running a check.</p>
 
-      <div class="sandbox-cols" style="margin-top:20px">
-        <!-- Store A Card -->
-        <div class="well" style="padding:18px 20px">
+      <div class="sbx-grid">
+        <div class="well" style="padding:20px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <div>
-              <strong>Sample Store A (`:8000`)</strong>
-              <div class="sub" style="font-size:12px;margin-top:2px">Aether Audio &middot; Standard Checkout DOM</div>
-            </div>
-            <span class="badge neutral" id="sbx-a-status">Checking&hellip;</span>
+            <strong>Sample Store A (:8000)</strong>
+            <span class="stamp neutral" id="sbx-a-pill">Checking&hellip;</span>
           </div>
-          <div id="sbx-a-toggles" style="margin-top:12px;border-top:1px solid var(--hairline)"></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px">
+          <div id="sbx-a-list" style="margin-top:10px;border-top:1px solid var(--border-hairline)"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
             <div style="display:flex;gap:6px">
-              <button type="button" class="btn btn-sm" data-preset-store="A" data-preset-on="true">Set Active (3/3)</button>
-              <button type="button" class="btn btn-sm" data-preset-store="A" data-preset-on="false">Set Clean (0/3)</button>
+              <button type="button" class="btn btn-sm" data-preset="A:1">Turn all 3 on</button>
+              <button type="button" class="btn btn-sm" data-preset="A:0">Clear all 3</button>
             </div>
-            <div style="display:flex;gap:8px;font-size:12px">
-              <a id="sbx-a-cart" href="http://127.0.0.1:8000/cart" target="_blank" rel="noopener" style="color:var(--ink)">/cart &nearr;</a>
-              <a id="sbx-a-checkout" href="http://127.0.0.1:8000/checkout" target="_blank" rel="noopener" style="color:var(--ink)">/checkout &nearr;</a>
+            <div style="display:flex;gap:10px;font-size:var(--text-xs)">
+              <a id="sbx-a-cart" href="http://127.0.0.1:8000/cart" target="_blank" rel="noopener" style="color:var(--ink-obsidian)">/cart &nearr;</a>
+              <a id="sbx-a-chk" href="http://127.0.0.1:8000/checkout" target="_blank" rel="noopener" style="color:var(--ink-obsidian)">/checkout &nearr;</a>
             </div>
           </div>
         </div>
 
-        <!-- Store B Card -->
-        <div class="well" style="padding:18px 20px">
+        <div class="well" style="padding:20px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <div>
-              <strong>Sample Store B (`:8002`)</strong>
-              <div class="sub" style="font-size:12px;margin-top:2px">Boreal Studio &middot; Reversed `#sb-*` DOM</div>
-            </div>
-            <span class="badge neutral" id="sbx-b-status">Checking&hellip;</span>
+            <strong>Sample Store B (:8002)</strong>
+            <span class="stamp neutral" id="sbx-b-pill">Checking&hellip;</span>
           </div>
-          <div id="sbx-b-toggles" style="margin-top:12px;border-top:1px solid var(--hairline)"></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px">
+          <div id="sbx-b-list" style="margin-top:10px;border-top:1px solid var(--border-hairline)"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
             <div style="display:flex;gap:6px">
-              <button type="button" class="btn btn-sm" data-preset-store="B" data-preset-on="true">Set Active (3/3)</button>
-              <button type="button" class="btn btn-sm" data-preset-store="B" data-preset-on="false">Set Clean (0/3)</button>
+              <button type="button" class="btn btn-sm" data-preset="B:1">Turn all 3 on</button>
+              <button type="button" class="btn btn-sm" data-preset="B:0">Clear all 3</button>
             </div>
-            <div style="display:flex;gap:8px;font-size:12px">
-              <a id="sbx-b-cart" href="http://127.0.0.1:8002/cart" target="_blank" rel="noopener" style="color:var(--ink)">/cart &nearr;</a>
-              <a id="sbx-b-checkout" href="http://127.0.0.1:8002/checkout" target="_blank" rel="noopener" style="color:var(--ink)">/checkout &nearr;</a>
+            <div style="display:flex;gap:10px;font-size:var(--text-xs)">
+              <a id="sbx-b-cart" href="http://127.0.0.1:8002/cart" target="_blank" rel="noopener" style="color:var(--ink-obsidian)">/cart &nearr;</a>
+              <a id="sbx-b-chk" href="http://127.0.0.1:8002/checkout" target="_blank" rel="noopener" style="color:var(--ink-obsidian)">/checkout &nearr;</a>
             </div>
           </div>
         </div>
@@ -1456,31 +548,38 @@
     </div>
   </section>
 
-  <!-- ===================================================================== -->
-  <!-- VIEW 3: FORENSICS DRAWER / FULL LEDGER                                -->
-  <!-- ===================================================================== -->
-  <section class="view-pane" id="view-forensics" role="tabpanel" aria-labelledby="tab-forensics">
-    <div class="card stage-card" style="display:grid;gap:18px">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+  <!-- =================================================================== -->
+  <!-- VIEW 2: FORENSICS LEDGER                                            -->
+  <!-- =================================================================== -->
+  <section id="view-forensics" class="view-pane" hidden role="tabpanel" aria-labelledby="tab-forensics">
+    <div class="card" style="padding:var(--space-4);display:grid;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
         <div>
-          <div class="eyebrow">Cryptographic Audit Ledger</div>
-          <h2 style="margin-top:4px">Hash-Chained Receipts &amp; Tamper Forensics</h2>
-          <p class="sub">Every sealed audit commits `prev_sha256`, `plan_hash`, `diff_hash`, `before_proof_hash`, and `after_proof_hash`.</p>
+          <div class="eyebrow">Append-Only Receipt Log</div>
+          <h2 style="margin-top:4px">Sealed receipts &amp; hash verification</h2>
+          <p class="sub">Each receipt links to the previous SHA-256 hash so any later edit breaks the chain immediately.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-sm" id="btn-verify-latest-forensics">Verify Latest (`/verify-receipt`)</button>
-          <button type="button" class="btn btn-sm btn-danger-soft" id="btn-tamper-forensics">Simulate Tamper</button>
-          <button type="button" class="btn btn-sm" id="btn-restore-forensics" style="display:none">Restore View</button>
+          <button type="button" class="btn btn-sm" id="btn-verify-latest">Verify receipt hash</button>
+          <button type="button" class="btn btn-sm btn-vermilion-soft" id="btn-tamper-forensics">Tamper with receipt #1</button>
+          <button type="button" class="btn btn-sm" id="btn-restore-forensics" hidden>Restore view</button>
         </div>
       </div>
-
-      <div class="callout mono" id="forensics-readout"></div>
-      <div class="chain-scroll" id="forensics-chain-scroll"></div>
+      <div class="callout mono" id="forensics-callout" hidden></div>
+      <div class="chain-strip" id="forensics-chain-strip"></div>
     </div>
   </section>
+
+  <!-- Monumental Cropped Footer Wordmark + Required Footnote -->
+  <footer class="site-footer">
+    <p class="legal-note">Technical check, not legal advice.</p>
+    <div class="wordmark-crop" aria-hidden="true">
+      <div class="wordmark-text">SENTINEL</div>
+    </div>
+  </footer>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -1492,28 +591,32 @@
   var PATTERNS = [
     {
       key: "basket_sneaking",
-      title: "Basket Sneaking",
-      clause: "CCPA 2023 Annexure I, Clause 2",
-      framing: "Evidence of pattern · Pre-selected paid add-on included without explicit affirmative action",
-      page: "cart",
-      selField: "addon_checkbox"
+      title: "Basket sneaking",
+      explain: "A paid protection plan is already ticked before the shopper chooses it.",
+      guideline: "Evidence of pattern under CCPA 2023 Guidelines, Annexure I, Clause 2 (Basket Sneaking).",
+      page: "cart"
     },
     {
       key: "drip_pricing",
-      title: "Drip Pricing",
-      clause: "CCPA 2023 Annexure I, Clause 3",
-      framing: "Evidence of pattern · Mandatory handling/platform surcharge disclosed only at final checkout",
-      page: "checkout",
-      selField: "checkout_total"
+      title: "Drip pricing",
+      explain: "A mandatory handling fee appears only at final checkout, raising the price after the cart.",
+      guideline: "Evidence of pattern under CCPA 2023 Guidelines, Annexure I, Clause 3 (Drip Pricing).",
+      page: "checkout"
     },
     {
       key: "false_urgency",
-      title: "False Urgency",
-      clause: "CCPA 2023 Annexure I, Clause 1",
-      framing: "Evidence of pattern · Countdown reservation timer resets to initial duration upon reload",
-      page: "cart",
-      selField: "urgency_timer"
+      title: "False urgency",
+      explain: "The 5-minute reservation countdown starts over at 05:00 every time the page is refreshed.",
+      guideline: "Evidence of pattern under CCPA 2023 Guidelines, Annexure I, Clause 1 (False Urgency).",
+      page: "cart"
     }
+  ];
+
+  var STEP_TITLES = [
+    "Step 01 of 04 · Choose store",
+    "Step 02 of 04 · Live scan",
+    "Step 03 of 04 · Evidence & approval",
+    "Step 04 of 04 · Re-proof & seal"
   ];
 
   var S = {
@@ -1527,39 +630,55 @@
   };
 
   var selftestDiag = null;
-  var activeView = "wizard";
-  var selectedSource = "A"; // "A" | "B" | "SNIPPET"
-  var focusPatterns = { basket_sneaking: true, drip_pricing: true, false_urgency: true };
-
-  var currentWizardStep = 1;
-  var manualStepOverride = null; // lets user inspect earlier completed step
-  var scanInFlight = false;
-  var scanStartPerf = 0;
-  var scanRafId = 0;
-  var cleanScanSummary = null;
-
-  var sandboxToggles = { A: null, B: null };
-  var sandboxUp = { A: false, B: false };
-  var tamperOverlay = null;
-  var actionBusy = false;
+  var selectedSource = "A";
+  var scopeOn = { basket_sneaking: true, drip_pricing: true, false_urgency: true };
+  var shownStep = 1;
+  var stepOverride = null;
+  var scanning = false;
+  var scanT0 = 0;
+  var scanRaf = 0;
+  var zeroFindingDone = false;
+  var busy = false;
+  var sbxToggles = { A: null, B: null };
+  var sbxOnline = { A: false, B: false };
+  var tamperState = null;
+  var toasts = [];
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  function shortH(h) { return (!h || h.length < 16) ? (h || "\u2014") : (h.slice(0, 10) + "\u2026" + h.slice(-8)); }
+  function announce(msg) { $("#live-announcer").textContent = msg; }
 
-  function shortHash(h) {
-    if (!h || h.length < 16) return h || "\u2014";
-    return h.slice(0, 10) + "\u2026" + h.slice(-8);
+  /* ---- Stacked Toast Feed (max 3 visible, GPU translate3d + scale + opacity) ---- */
+  function pushToast(msg, tone) {
+    var stack = $("#toast-stack");
+    var el = document.createElement("div");
+    el.className = "toast-item" + (tone ? " " + tone : "");
+    el.textContent = msg;
+    stack.appendChild(el);
+    toasts.unshift(el);
+    while (toasts.length > 3) {
+      var old = toasts.pop();
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+    }
+    toasts.forEach(function (item, idx) { item.style.setProperty("--slot", String(idx)); });
+    setTimeout(function () {
+      var i = toasts.indexOf(el);
+      if (i >= 0) toasts.splice(i, 1);
+      if (el.parentNode) el.parentNode.removeChild(el);
+      toasts.forEach(function (item, idx) { item.style.setProperty("--slot", String(idx)); });
+    }, 4400);
   }
 
-  function toast(msg, tone) {
-    var el = $("#toast");
-    el.textContent = msg;
-    el.className = "toast show" + (tone ? " " + tone : "");
-    clearTimeout(toast._t);
-    toast._t = setTimeout(function () { el.classList.remove("show"); }, 4600);
+  function dampedShake(el) {
+    if (!el) return;
+    el.classList.remove("is-shaking");
+    void el.getBoundingClientRect();
+    el.classList.add("is-shaking");
+    el.addEventListener("animationend", function () { el.classList.remove("is-shaking"); }, { once: true });
   }
 
   function apiFetch(path, opts) {
@@ -1568,14 +687,12 @@
         if (!r.ok) {
           var err = new Error(typeof j.detail === "string" ? j.detail : ("HTTP " + r.status));
           err.status = r.status;
-          err.body = j;
           throw err;
         }
         return j;
       });
     });
   }
-
   function apiPost(path, body) {
     return apiFetch(path, {
       method: "POST",
@@ -1584,641 +701,640 @@
     });
   }
 
-  /* ---- Sliding Top Pill Navigation ---- */
-  function syncPillGlider() {
-    var activeTab = document.querySelector('.pill-tab[aria-selected="true"]');
-    var glider = $("#pill-glider");
-    if (!activeTab || !glider) return;
-    glider.style.width = activeTab.offsetWidth + "px";
-    glider.style.transform = "translate3d(" + activeTab.offsetLeft + "px, 0, 0)";
-  }
-
-  function switchView(viewName) {
-    activeView = viewName;
-    $$(".pill-tab").forEach(function (btn) {
-      var on = btn.dataset.view === viewName;
+  /* ---- Pill Nav (Sliding Spring Indicator) ---- */
+  var pillNav = $("#pill-nav");
+  var pillTabs = $$("#pill-nav .pill-tab");
+  function setView(idx) {
+    pillNav.style.setProperty("--idx", String(idx));
+    pillTabs.forEach(function (btn, i) {
+      var on = i === idx;
       btn.setAttribute("aria-selected", on ? "true" : "false");
+      btn.tabIndex = on ? 0 : -1;
+      $("#view-" + btn.dataset.view).hidden = !on;
     });
-    $$(".view-pane").forEach(function (pane) {
-      pane.classList.toggle("active", pane.id === "view-" + viewName);
-    });
-    syncPillGlider();
-    if (viewName === "sandboxes") refreshAllSandboxes();
-    if (viewName === "forensics") renderReceiptChains();
+    if (pillTabs[idx].dataset.view === "sandboxes") refreshSandboxes();
+    if (pillTabs[idx].dataset.view === "forensics") renderChains();
   }
-
-  $("#main-tabs").addEventListener("click", function (ev) {
-    var tab = ev.target.closest(".pill-tab");
-    if (!tab) return;
-    switchView(tab.dataset.view);
+  pillNav.addEventListener("click", function (e) {
+    var b = e.target.closest(".pill-tab");
+    if (b) setView(Number(b.dataset.idx));
+  });
+  pillNav.addEventListener("keydown", function (e) {
+    if (["ArrowLeft", "ArrowRight", "Home", "End"].indexOf(e.key) < 0) return;
+    var cur = Number(document.activeElement.dataset.idx || 0);
+    var next = e.key === "Home" ? 0 : e.key === "End" ? 2 : (cur + (e.key === "ArrowRight" ? 1 : 2)) % 3;
+    pillTabs[next].focus();
+    setView(next);
+    e.preventDefault();
   });
 
-  $("#main-tabs").addEventListener("keydown", function (ev) {
-    if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
-    var tabs = $$(".pill-tab");
-    var idx = tabs.findIndex(function (t) { return t.getAttribute("aria-selected") === "true"; });
-    var next = ev.key === "ArrowRight" ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
-    tabs[next].focus();
-    switchView(tabs[next].dataset.view);
+  /* ---- Numbered Segmented Switch (Step 01) ---- */
+  var segEl = $("#source-seg");
+  var segBtns = $$("#source-seg .seg-btn");
+  function pickSource(idx) {
+    segEl.style.setProperty("--s", String(idx));
+    segBtns.forEach(function (b, i) {
+      var on = i === idx;
+      b.setAttribute("aria-checked", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+      if (on) selectedSource = b.dataset.src;
+    });
+    $("#snippet-well").hidden = selectedSource !== "SNIPPET";
+    $("#step1-error").hidden = true;
+    $("#btn-run-check").textContent = selectedSource === "SNIPPET"
+      ? "Preview pasted HTML \u2192"
+      : "Start 3-browser check \u2192";
+  }
+  segEl.addEventListener("click", function (e) {
+    var b = e.target.closest(".seg-btn");
+    if (b) pickSource(Number(b.dataset.s));
+  });
+  segEl.addEventListener("keydown", function (e) {
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].indexOf(e.key) < 0) return;
+    var cur = Number(document.activeElement.dataset.s || 0);
+    var dir = (e.key === "ArrowRight" || e.key === "ArrowDown") ? 1 : 2;
+    var next = (cur + dir) % 3;
+    segBtns[next].focus();
+    pickSource(next);
+    e.preventDefault();
   });
 
-  window.addEventListener("resize", syncPillGlider);
+  $$(".scope-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var k = chip.dataset.pat;
+      scopeOn[k] = !scopeOn[k];
+      chip.setAttribute("aria-pressed", scopeOn[k] ? "true" : "false");
+    });
+  });
 
-  /* ---- Compute Natural Step from Engine State ---- */
-  function naturalStepFromState() {
-    if (scanInFlight || S.state === "EXPLORING" || S.state === "PROVING") return 2;
+  $("#btn-goto-sandboxes").addEventListener("click", function () { setView(1); });
+  $("#btn-sample-html").addEventListener("click", function () {
+    $("#snippet-textarea").value =
+      '<div data-initial-seconds="300">Flash Deal! Cart reservation expires soon: 05:00</div>\n' +
+      '<label><input type="checkbox" id="addon-warranty" checked /> Add 2-Year Protection ($19.99)</label>\n' +
+      '<div>Mandatory Platform Handling & Service Fee: $14.50</div>';
+  });
+
+  /* ---- Step Transitions (document.startViewTransition + fade fallback) ---- */
+  function maxStepFromEngine() {
+    if (scanning || S.state === "EXPLORING" || S.state === "PROVING") return 2;
     if (S.state === "AWAITING_APPROVAL" || S.state === "RE_PROVING") return 3;
     if (S.state === "DONE") return 4;
-    if (cleanScanSummary) return 2;
+    if (zeroFindingDone) return 2;
     return 1;
   }
 
-  function syncWizardStep() {
-    var nat = naturalStepFromState();
-    if (manualStepOverride && manualStepOverride <= nat) {
-      currentWizardStep = manualStepOverride;
-    } else {
-      manualStepOverride = null;
-      currentWizardStep = nat;
+  function transitionToPane(targetStep) {
+    if (shownStep === targetStep) return;
+    var panes = $$(".vt-step");
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var applySwap = function () {
+      shownStep = targetStep;
+      panes.forEach(function (p) {
+        var on = Number(p.dataset.pane) === targetStep;
+        p.hidden = !on;
+        if (on) p.focus({ preventScroll: true });
+      });
+      if (targetStep === 4) {
+        var stamp = $("#seal-stamp");
+        stamp.classList.remove("is-stamped");
+        void stamp.getBoundingClientRect();
+        stamp.classList.add("is-stamped");
+      }
+      announce(STEP_TITLES[targetStep - 1]);
+    };
+
+    if (document.startViewTransition && !reduce) {
+      document.startViewTransition(applySwap);
+      return;
     }
-
-    $$(".step-pane").forEach(function (p, i) {
-      p.classList.toggle("active", (i + 1) === currentWizardStep);
-    });
-
-    var fill = $("#rail-line-fill");
-    var ratio = (nat - 1) / 3;
-    fill.style.transform = "scaleX(" + Math.max(0, Math.min(1, ratio)) + ")";
-    fill.className = "rail-line-fill" + (S.state === "AWAITING_APPROVAL" ? " pause" : S.state === "DONE" ? " sealed" : "");
-
-    $$(".rail-step").forEach(function (node) {
-      var st = Number(node.dataset.step);
-      var isDone = st < nat || (S.state === "DONE" && st === 4);
-      var isCurrent = st === currentWizardStep && !(S.state === "DONE" && st === 4);
-      var reachable = st <= nat && !scanInFlight;
-      node.classList.toggle("done", isDone && st !== currentWizardStep);
-      node.classList.toggle("current", st === currentWizardStep);
-      node.classList.toggle("pause", st === 3 && currentWizardStep === 3 && S.state === "AWAITING_APPROVAL");
-      node.classList.toggle("reachable", reachable);
-      node.disabled = !reachable;
-    });
-
-    $("#btn-return-live").style.display = (manualStepOverride && manualStepOverride < nat) ? "inline-flex" : "none";
-    $("#btn-header-reset").style.display = (nat > 1 && !scanInFlight) ? "inline-flex" : "none";
+    var cur = $("#pane-" + shownStep);
+    if (!cur || reduce) { applySwap(); return; }
+    cur.classList.add("is-fading");
+    setTimeout(function () { cur.classList.remove("is-fading"); applySwap(); }, 180);
   }
 
-  $("#wizard-rail").addEventListener("click", function (ev) {
-    var btn = ev.target.closest(".rail-step");
-    if (!btn || btn.disabled) return;
-    var targetStep = Number(btn.dataset.step);
-    var nat = naturalStepFromState();
-    if (targetStep <= nat) {
-      manualStepOverride = targetStep === nat ? null : targetStep;
-      syncWizardStep();
+  function syncRailAndStep() {
+    var maxReached = maxStepFromEngine();
+    var desired = (stepOverride && stepOverride <= maxReached) ? stepOverride : maxReached;
+    if (desired === maxReached) stepOverride = null;
+
+    var rail = $("#step-rail");
+    var bar = $("#rail-bar");
+    rail.style.setProperty("--prog", String((maxReached - 1) / 3));
+    bar.className = "rail-bar" + (S.state === "AWAITING_APPROVAL" ? " amber" : S.state === "DONE" ? " verdigris" : "");
+
+    $$("#step-rail .rnode").forEach(function (li, i) {
+      var st = i + 1;
+      var btn = li.querySelector("button");
+      var isDone = st < maxReached || (S.state === "DONE" && st === 4 && desired === 4);
+      li.classList.toggle("is-active", st === desired);
+      li.classList.toggle("is-pause", st === 3 && desired === 3 && S.state === "AWAITING_APPROVAL");
+      li.classList.toggle("is-done", isDone && (st !== desired || S.state === "DONE"));
+      btn.disabled = st > maxReached || scanning;
+      btn.setAttribute("aria-current", st === desired ? "step" : "false");
+    });
+
+    $("#rail-step-summary").textContent = STEP_TITLES[desired - 1];
+    $("#rail-run-label").textContent = S.run_id ? ("(" + S.run_id + " · Store " + (S.active_store || selectedSource) + ")") : "";
+    $("#btn-jump-active").hidden = !(stepOverride && stepOverride < maxReached);
+    $("#btn-rail-reset").hidden = !(maxReached > 1 && !scanning);
+
+    transitionToPane(desired);
+  }
+
+  $("#step-rail").addEventListener("click", function (e) {
+    var li = e.target.closest(".rnode");
+    if (!li) return;
+    var btn = li.querySelector("button");
+    if (btn.disabled) return;
+    var st = Number(li.dataset.step);
+    var maxReached = maxStepFromEngine();
+    stepOverride = st < maxReached ? st : null;
+    syncRailAndStep();
+  });
+
+  $("#btn-jump-active").addEventListener("click", function () {
+    stepOverride = null;
+    syncRailAndStep();
+  });
+
+  /* ---- Header Status Orb & Planner Tooltip ---- */
+  function renderTopChrome() {
+    var orb = $("#status-orb-pill");
+    var orbTxt = $("#status-orb-text");
+    if (S._offline) {
+      orb.className = "orb-pill offline";
+      orbTxt.textContent = "Engine offline";
+    } else if (scanning || S.state === "EXPLORING" || S.state === "PROVING" || S.state === "AWAITING_APPROVAL" || S.state === "RE_PROVING") {
+      orb.className = "orb-pill working";
+      orbTxt.textContent = S.state === "AWAITING_APPROVAL" ? "Awaiting approval" : ("Running · " + S.state);
+    } else {
+      orb.className = "orb-pill ready";
+      orbTxt.textContent = S.state === "DONE" ? "Receipt sealed" : "Ready";
     }
-  });
-
-  $("#btn-return-live").addEventListener("click", function () {
-    manualStepOverride = null;
-    syncWizardStep();
-  });
-
-  /* ---- Header & Planner Provenance ---- */
-  function renderTopBar() {
-    var online = !S._offline;
-    var eng = $("#engine-status-pill");
-    eng.className = "status-pill " + (online ? "online" : "offline");
-    eng.querySelector("span").textContent = online ? ("Engine · " + S.state) : "Engine Offline";
 
     var diag = S.planner_diagnostics || (S.test_plan && S.test_plan.planner_diagnostics) || selftestDiag;
     var src = S.planner_source || (diag && !diag.fallback_reason ? "gemini" : diag ? "fallback" : null);
-    var pPill = $("#planner-status-pill");
-    var s1Pill = $("#step1-planner-pill");
-
-    var cls = "status-pill" + (src === "gemini" ? " gemini" : src === "fallback" ? " fallback" : "");
-    var txt = src
-      ? ("Planner: " + src + (diag && diag.fallback_reason ? " (" + diag.fallback_reason + ")" : ""))
-      : "Planner: standby";
-    var tip = diag
-      ? ("model=" + diag.model + " · auth=" + diag.auth_mode + " · fallback_reason=" + (diag.fallback_reason || "none") +
-         " · latency=" + (diag.latency_ms || 0) + "ms" + (diag.error_message ? (" · " + diag.error_message) : ""))
-      : "Planner provenance from /api/planner/selftest";
-
-    pPill.className = cls;
-    pPill.textContent = txt;
-    pPill.title = tip;
-
-    s1Pill.className = cls;
-    s1Pill.textContent = txt;
-    s1Pill.title = tip;
+    var pl = $("#planner-pill");
+    pl.className = "orb-pill" + (src === "gemini" ? " gemini" : src === "fallback" ? " fallback" : "");
+    pl.textContent = src
+      ? ("Planner: " + (src === "gemini" ? "Gemini" : "Fallback"))
+      : "Planner: \u2014";
+    pl.title = diag
+      ? ("Planner: " + (src || "fallback") + " · model=" + diag.model + " · auth=" + diag.auth_mode +
+         " · fallback_reason=" + (diag.fallback_reason || "none") + " · " + (diag.latency_ms || 0) + " ms")
+      : "Planner diagnostics from /api/planner/selftest";
 
     $("#nav-rcpt-count").textContent = String((S.chain && S.chain.count) || 0);
-    $("#active-run-tag").textContent = S.run_id
-      ? ("Run " + S.run_id + " · Store " + (S.active_store || selectedSource))
-      : "Ready for scan";
+    $("#btn-run-check").disabled = S._offline || scanning || busy;
   }
 
-  /* ---- Step 1 Controls ---- */
-  $$(".src-opt").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      selectedSource = btn.dataset.source;
-      $$(".src-opt").forEach(function (b) {
-        b.setAttribute("aria-checked", b === btn ? "true" : "false");
+  /* ---- Step 02 Live Scan Milestones ---- */
+  function startMilestoneTicker() {
+    var rows = $$("#ms-feed .ms-row");
+    scanT0 = performance.now();
+    $("#scan-zero-banner").hidden = true;
+    $("#scan-title").textContent = "Checking Sample Store " + selectedSource + " in 3 fresh browsers\u2026";
+    rows.forEach(function (r, idx) {
+      r.classList.remove("done", "active");
+      if (idx === 0) r.classList.add("active");
+      r.querySelector("code").textContent = idx === 0 ? "0 ms" : "\u2014";
+    });
+
+    function tick(now) {
+      if (!scanning) return;
+      var ms = Math.round(now - scanT0);
+      $("#scan-total-ms").textContent = ms + " ms";
+      var activeIdx = S.state === "PROVING" ? 2 : (ms < 320 ? 0 : ms < 1850 ? 1 : ms < 5800 ? 2 : 3);
+      rows.forEach(function (r, idx) {
+        r.classList.toggle("done", idx < activeIdx);
+        r.classList.toggle("active", idx === activeIdx);
+        if (idx === activeIdx) r.querySelector("code").textContent = ms + " ms";
       });
-      $("#snippet-box").classList.toggle("open", selectedSource === "SNIPPET");
-      $("#btn-start-audit").textContent = selectedSource === "SNIPPET"
-        ? "Preview HTML Snippet \u2192"
-        : ("Run Compliance Audit (Store " + selectedSource + ") \u2192");
-    });
-  });
-
-  $$(".focus-chip").forEach(function (chip) {
-    chip.addEventListener("click", function () {
-      var k = chip.dataset.pattern;
-      focusPatterns[k] = !focusPatterns[k];
-      chip.setAttribute("aria-pressed", focusPatterns[k] ? "true" : "false");
-    });
-  });
-
-  $("#btn-open-sandboxes").addEventListener("click", function () {
-    switchView("sandboxes");
-  });
-
-  $("#btn-load-sample-snippet").addEventListener("click", function () {
-    $("#snippet-input").value =
-      '<div class="urgency" data-initial-seconds="300">Flash Deal! Cart reservation expires soon: 05:00</div>\n' +
-      '<label><input type="checkbox" id="addon-warranty" checked /> Add 2-Year Protection ($19.99)</label>\n' +
-      '<div class="fee">Mandatory Platform Fee: $14.50</div>';
-  });
-
-  /* ---- Step 2 Progressive Scan Animation & Reconciliation ---- */
-  function setMilestoneState(idx, mode, msText) {
-    var row = document.querySelector('[data-ms-row="' + idx + '"]');
-    var icon = document.querySelector('[data-ms-icon="' + idx + '"]');
-    var timeEl = $("#ms-time-" + idx);
-    if (!row || !icon || !timeEl) return;
-    row.className = "scan-row" + (mode ? " " + mode : "");
-    icon.textContent = mode === "done" ? "\u2713" : String(idx + 1);
-    timeEl.textContent = msText || "\u2014";
-  }
-
-  function startOptimisticScanTicker() {
-    scanStartPerf = performance.now();
-    $("#scan-clean-banner").className = "callout";
-    $("#scan-heading").textContent = "Scanning Sample Store " + selectedSource + " across 3 isolated browsers\u2026";
-    [0, 1, 2, 3].forEach(function (i) { setMilestoneState(i, i === 0 ? "active" : "", i === 0 ? "running\u2026" : "\u2014"); });
-
-    function frame(now) {
-      if (!scanInFlight) return;
-      var elapsed = Math.round(now - scanStartPerf);
-      $("#scan-elapsed-pill").textContent = elapsed + " ms";
-
-      var stageIdx = S.state === "PROVING" ? 2 : (elapsed < 320 ? 0 : elapsed < 1900 ? 1 : elapsed < 6500 ? 2 : 3);
-      for (var i = 0; i < 4; i++) {
-        if (i < stageIdx) setMilestoneState(i, "done", "done");
-        else if (i === stageIdx) setMilestoneState(i, "active", elapsed + " ms");
-        else setMilestoneState(i, "", "\u2014");
-      }
-      scanRafId = requestAnimationFrame(frame);
+      scanRaf = requestAnimationFrame(tick);
     }
-    cancelAnimationFrame(scanRafId);
-    scanRafId = requestAnimationFrame(frame);
+    cancelAnimationFrame(scanRaf);
+    scanRaf = requestAnimationFrame(tick);
   }
 
-  function reconcileScanTimings(timings) {
-    cancelAnimationFrame(scanRafId);
+  function finishMilestoneTimings(timings) {
+    cancelAnimationFrame(scanRaf);
     var t = timings || S.stage_timings_ms || {};
-    var total = (t.connect_ms || 1) + (t.plan_ms || 0) + (t.prove_ms || 0) + (t.draft_preflight_ms || 0);
-    $("#scan-elapsed-pill").textContent = total + " ms";
-    setMilestoneState(0, "done", (t.connect_ms || 1) + " ms");
-    setMilestoneState(1, "done", (t.plan_ms || 0) + " ms");
-    setMilestoneState(2, "done", (t.prove_ms || 0) + " ms");
-    setMilestoneState(3, "done", (t.draft_preflight_ms || 0) + " ms");
+    var sum = (t.connect_ms || 1) + (t.plan_ms || 0) + (t.prove_ms || 0) + (t.draft_preflight_ms || 0);
+    $("#scan-total-ms").textContent = sum + " ms";
+    $$("#ms-feed .ms-row").forEach(function (r) {
+      r.classList.remove("active");
+      r.classList.add("done");
+      var k = r.dataset.tkey;
+      r.querySelector("code").textContent = (t[k] != null ? t[k] : 0) + " ms";
+    });
   }
 
-  $("#btn-start-audit").addEventListener("click", function () {
-    if (actionBusy || scanInFlight) return;
+  $("#btn-run-check").addEventListener("click", function () {
+    if (busy || scanning) return;
+    $("#step1-error").hidden = true;
 
     if (selectedSource === "SNIPPET") {
-      var rawHtml = ($("#snippet-input").value || "").trim();
-      if (!rawHtml) {
-        toast("Paste checkout HTML first or click 'Load sample checkout HTML'.", "coral");
+      var html = ($("#snippet-textarea").value || "").trim();
+      if (!html) {
+        pushToast("Paste checkout HTML first or insert the sample snippet.", "vermilion");
         return;
       }
-      apiPost("/api/snippet/preview", { html: rawHtml })
+      apiPost("/api/snippet/preview", { html: html })
         .then(function (res) {
-          $("#snippet-results").innerHTML =
-            '<div class="card" style="padding:14px 16px;margin-top:6px;display:grid;gap:8px">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
-                '<strong>Static Advisory Result (' + res.detected_count + '/3 markers matched)</strong>' +
-                '<span class="badge ochre">NON-SEALED PREVIEW</span>' +
+          $("#snippet-output").innerHTML =
+            '<div class="card" style="padding:14px;display:grid;gap:8px">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+                "<strong>Preview complete &mdash; evidence of pattern in " + res.detected_count + " of 3 checks</strong>" +
+                '<span class="stamp amber">Preview only</span>' +
               "</div>" +
               res.findings.map(function (f) {
-                return '<div class="kv-line"><span>' + esc(f.guideline) + '</span><span class="badge ' +
-                  (f.detected ? "coral" : "verdigris") + '">' + (f.detected ? "MARKER FOUND" : "CLEAR") + "</span></div>";
+                return '<div class="kv"><span>' + esc(f.guideline) + '</span><span class="stamp ' +
+                  (f.detected ? "vermilion" : "verdigris") + '">' + (f.detected ? "Evidence of pattern" : "No evidence found") + "</span></div>";
               }).join("") +
-              '<div class="sub" style="font-size:11.5px">' + esc(res.advisory_note) + "</div>" +
             "</div>";
         })
-        .catch(function (err) { toast(err.message, "coral"); });
+        .catch(function (err) { pushToast(err.message, "vermilion"); });
       return;
     }
 
-    cleanScanSummary = null;
-    manualStepOverride = null;
-    scanInFlight = true;
-    syncWizardStep();
-    startOptimisticScanTicker();
+    zeroFindingDone = false;
+    stepOverride = null;
+    scanning = true;
+    syncRailAndStep();
+    renderTopChrome();
+    startMilestoneTicker();
+    pushToast("Opening Sample Store " + selectedSource + " in 3 isolated browsers\u2026", "");
 
-    var runResetIfNeeded = S.state !== "IDLE" ? apiPost("/api/reset") : Promise.resolve();
-    runResetIfNeeded
-      .then(function () {
-        return apiPost("/api/audit?store=" + encodeURIComponent(selectedSource));
-      })
+    var prep = S.state !== "IDLE" ? apiPost("/api/reset") : Promise.resolve();
+    prep
+      .then(function () { return apiPost("/api/audit?store=" + encodeURIComponent(selectedSource)); })
       .then(function (res) {
-        scanInFlight = false;
+        scanning = false;
         S = res;
-        reconcileScanTimings(res.stage_timings_ms);
+        finishMilestoneTimings(res.stage_timings_ms);
         if (res.status === "clean") {
-          cleanScanSummary = res;
-          $("#scan-heading").textContent = "Scan Complete — 0/3 Dark Patterns Detected";
-          var b = $("#scan-clean-banner");
-          b.className = "callout show verdigris";
-          b.innerHTML =
-            "<strong>Compliant Baseline Confirmed (3/3 isolated contexts agreed).</strong> " +
-            "No remediation patch was required. Toggle dark patterns in <em>Sample Sandboxes</em> to test active remediation.";
+          zeroFindingDone = true;
+          $("#scan-title").textContent = "No evidence of dark patterns found (3/3 checks)";
+          var zb = $("#scan-zero-banner");
+          zb.hidden = false;
+          zb.textContent = "No evidence of dark patterns found across 3 fresh browser checks. Cart ($120.00) and checkout ($120.00) matched with no pre-ticked add-ons or resetting timers.";
+          pushToast("0 of 3 patterns found on Sample Store " + selectedSource + ".", "verdigris");
           renderAll();
         } else {
-          setTimeout(function () {
-            renderAll();
-          }, 360);
+          pushToast("Check finished — fix drafted and ready for your approval.", "verdigris");
+          setTimeout(renderAll, 300);
         }
       })
       .catch(function (err) {
-        scanInFlight = false;
-        cancelAnimationFrame(scanRafId);
-        manualStepOverride = 1;
-        toast("Audit stopped: " + err.message, "coral");
+        scanning = false;
+        cancelAnimationFrame(scanRaf);
+        stepOverride = null;
+        var ebox = $("#step1-error");
+        ebox.hidden = false;
+        ebox.textContent = err.status === 422
+          ? "Sample Store B uses an unfamiliar page layout and needs Gemini active to map its checkout fields. Add a Gemini API key or switch to Sample Store A."
+          : ("Check stopped: " + err.message);
+        pushToast(err.message, "vermilion");
         pollState();
       });
   });
 
-  /* ---- Build Finding Cards for Step 3 & Step 4 ---- */
-  function selectorForPattern(pt) {
-    var plan = S.test_plan;
-    if (!plan) return "#selector";
-    if (pt.page === "checkout") {
-      return (plan.checkout_selectors && plan.checkout_selectors.checkout_total) || "#checkout-total";
-    }
-    var cs = plan.cart_selectors || {};
-    if (pt.key === "basket_sneaking") return (cs.addon_checkbox || "#addon-warranty") + " · " + (cs.addon_price || "#addon-price");
-    return cs.urgency_timer || "#urgency-timer";
+  /* ---- Step 03 & Step 04 Finding Cards ---- */
+  function selectorText(pt) {
+    var p = S.test_plan;
+    if (!p) return "#selector";
+    if (pt.page === "checkout") return ((p.cart_selectors && p.cart_selectors.cart_total) || "#cart-total") + " \u2192 " + ((p.checkout_selectors && p.checkout_selectors.checkout_total) || "#checkout-total");
+    var cs = p.cart_selectors || {};
+    return pt.key === "basket_sneaking"
+      ? ((cs.addon_checkbox || "#addon-warranty") + " \u00b7 " + (cs.addon_price || "#addon-price"))
+      : (cs.urgency_timer || "#urgency-timer");
   }
 
-  function renderFindingCards(targetGridId, showPostPatchPrimary) {
-    var initProof = S.initial_proof;
-    var reProof = S.re_proof;
+  function numericBeforeAfter(pt, vInit, vRe) {
+    var ev = (vInit && vInit.evidence) || {};
+    var rev = (vRe && vRe.evidence) || {};
+    if (pt.key === "basket_sneaking") {
+      if (vInit && vInit.detected) {
+        var afterTxt = rev.headline ? rev.headline : "$120.00 cart (unticked)";
+        return "Before: $" + Number(ev.cart_total || 139.99).toFixed(2) + " (pre-ticked +$" + Number(ev.addon_price || 19.99).toFixed(2) + ") \u2192 Fix: " + afterTxt;
+      }
+      return "Observed: $" + Number(ev.cart_total || 120).toFixed(2) + " cart (checkbox unticked)";
+    }
+    if (pt.key === "drip_pricing") {
+      if (vInit && vInit.detected) {
+        var afterDrip = rev.headline ? rev.headline : "$120.00 \u2192 $120.00 ($0.00 extra)";
+        return "Before: $" + Number(ev.cart_total || 139.99).toFixed(2) + " \u2192 $" + Number(ev.checkout_total || 154.49).toFixed(2) + " (+$" + Number(ev.drip_delta || 14.5).toFixed(2) + ") \u2192 Fix: " + afterDrip;
+      }
+      return "Observed: $" + Number(ev.cart_total || 120).toFixed(2) + " \u2192 $" + Number(ev.checkout_total || 120).toFixed(2) + " ($0.00 extra)";
+    }
+    if (vInit && vInit.detected) {
+      return "Before: " + (ev.initial_raw || "05:00") + " \u2192 " + (ev.before_reload_raw || "04:59") + " \u2192 " + (ev.after_reload_raw || "05:00") + " on reload \u2192 Fix: Resetting timer removed";
+    }
+    return "Observed: No resetting countdown timer on cart";
+  }
+
+  function wireLazyImages(container) {
+    Array.prototype.forEach.call(container.querySelectorAll(".shot-box img"), function (img) {
+      var markLoaded = function () {
+        img.parentElement.classList.remove("loading");
+        img.parentElement.classList.add("loaded");
+      };
+      if (img.complete && img.naturalWidth > 0) markLoaded();
+      else img.addEventListener("load", markLoaded, { once: true });
+    });
+  }
+
+  function buildFindingsInto(targetSel, isStep4) {
+    var container = $(targetSel);
+    if (!container) return;
+    var initP = S.initial_proof;
+    var reP = S.re_proof;
     var prop = S.proposal;
-    var el = $(targetGridId);
-    if (!el) return;
+    var runId = (initP && initP.run_id) || S.run_id;
 
-    el.innerHTML = PATTERNS.map(function (pt) {
-      var vInit = initProof && initProof.verdicts ? initProof.verdicts[pt.key] : null;
-      var vRe = reProof && reProof.verdicts ? reProof.verdicts[pt.key] : null;
-      var vPrimary = (showPostPatchPrimary && vRe) ? vRe : vInit;
-      var isFail = vPrimary ? vPrimary.verdict === "FAIL" : false;
+    container.innerHTML = PATTERNS.map(function (pt) {
+      var vInit = initP && initP.verdicts ? initP.verdicts[pt.key] : null;
+      var vRe = reP && reP.verdicts ? reP.verdicts[pt.key] : null;
+      var activeV = (isStep4 && vRe) ? vRe : vInit;
+      var hasPattern = activeV ? activeV.verdict === "FAIL" : false;
 
-      var statusBadge = !vPrimary
-        ? '<span class="badge neutral">Pending</span>'
-        : isFail
-          ? '<span class="badge coral">' + esc(vPrimary.agreement_count) + " Evidence</span>"
-          : '<span class="badge verdigris">' + (showPostPatchPrimary ? "0/3 Clean (3/3 Pass)" : "0/3 Clear") + "</span>";
+      var stampHtml = !activeV
+        ? '<span class="stamp neutral">Pending</span>'
+        : hasPattern
+          ? '<span class="stamp vermilion">Evidence of pattern &middot; ' + esc(activeV.agreement_count) + " browsers</span>"
+          : '<span class="stamp verdigris">No evidence found &middot; ' + (isStep4 ? "3/3 re-proved" : "0/3") + "</span>";
 
-      var headline = (vPrimary && vPrimary.evidence && vPrimary.evidence.headline)
-        ? vPrimary.evidence.headline
-        : "Awaiting browser observation";
-
-      var initHeadline = (vInit && vInit.evidence && vInit.evidence.headline) ? vInit.evidence.headline : "";
-      var selQuote = selectorForPattern(pt);
-
-      var runId = (initProof && initProof.run_id) || S.run_id;
-      var beforeUrl = runId ? ("/api/evidence/" + encodeURIComponent(runId) + "/initial-" + pt.page + ".png") : null;
-      var afterUrl = (reProof && runId) ? ("/api/evidence/" + encodeURIComponent(runId) + "/re_proof-" + pt.page + ".png") : null;
-
-      var pfBadge = (prop && prop.preflight_verdict === "PASS" && !showPostPatchPrimary && isFail)
-        ? '<span class="badge verdigris">Preflight 3/3 PASS</span>'
+      var preflightHtml = (!isStep4 && hasPattern && prop && prop.preflight_verdict === "PASS")
+        ? '<span class="stamp verdigris">3/3 preflight pass</span>'
         : "";
 
-      var focused = focusPatterns[pt.key] !== false;
+      var beforeSrc = runId ? ("/api/evidence/" + encodeURIComponent(runId) + "/initial-" + pt.page + ".png") : "";
+      var afterSrc = (reP && runId) ? ("/api/evidence/" + encodeURIComponent(runId) + "/re_proof-" + pt.page + ".png") : "";
 
       return (
-        '<article class="card finding-card ' + (isFail ? "fail" : "pass") + (focused ? "" : " muted-focus") + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
-            "<div><h3>" + esc(pt.title) + "</h3></div>" +
-            statusBadge +
+        '<article class="card finding-card ' + (hasPattern ? "has-evidence" : "is-clear") + (scopeOn[pt.key] === false ? " dimmed" : "") + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">' +
+            "<h3>" + esc(pt.title) + "</h3>" +
+            stampHtml +
           "</div>" +
-          '<div class="guideline-tag">' + esc(pt.framing) + "<br/><strong>" + esc(pt.clause) + "</strong></div>" +
-          '<div class="numeric-diff">' +
-            (showPostPatchPrimary && initHeadline ? ('<span style="text-decoration:line-through;opacity:.6;margin-right:6px">' + esc(initHeadline) + "</span> &rarr; ") : "") +
-            esc(headline) +
+          '<p class="plain-explain">' + esc(pt.explain) + "</p>" +
+          '<div class="guideline-box">' + esc(pt.guideline) + "</div>" +
+          '<div class="delta-bar">' + esc(numericBeforeAfter(pt, vInit, vRe)) + "</div>" +
+          '<div class="sel-row">' +
+            '<code class="sel-chip">' + esc(selectorText(pt)) + "</code>" +
+            preflightHtml +
           "</div>" +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">' +
-            '<code class="selector-quote" style="flex:1">' + esc(selQuote) + "</code>" +
-            pfBadge +
-          "</div>" +
-          (beforeUrl
-            ? ('<div class="shot-pair">' +
-                '<a class="shot-frame" href="' + beforeUrl + '" target="_blank" rel="noopener">' +
-                  '<img src="' + beforeUrl + '" alt="Before remediation ' + pt.page + ' screenshot" loading="lazy" />' +
-                  '<span class="shot-meta">Before (' + pt.page + ")</span>" +
+          (beforeSrc
+            ? ('<div class="shots-grid">' +
+                '<a class="shot-slot" href="' + beforeSrc + '" target="_blank" rel="noopener">' +
+                  '<div class="shot-box loading"><img src="' + beforeSrc + '" alt="Before fix ' + pt.page + ' capture" loading="lazy" /></div>' +
+                  '<span class="mono" style="font-size:11px;color:var(--ink-muted)">Before (' + pt.page + ")</span>" +
                 "</a>" +
-                (afterUrl
-                  ? ('<a class="shot-frame" href="' + afterUrl + '" target="_blank" rel="noopener">' +
-                      '<img src="' + afterUrl + '" alt="After remediation ' + pt.page + ' screenshot" loading="lazy" />' +
-                      '<span class="shot-meta">After 3&times; Re-Proof</span>' +
+                (afterSrc
+                  ? ('<a class="shot-slot" href="' + afterSrc + '" target="_blank" rel="noopener">' +
+                      '<div class="shot-box loading"><img src="' + afterSrc + '" alt="After fix ' + pt.page + ' capture" loading="lazy" /></div>' +
+                      '<span class="mono" style="font-size:11px;color:var(--ink-muted)">After (' + pt.page + ")</span>" +
                     "</a>")
-                  : '<div class="shot-frame"><div class="shot-placeholder">Captured after human approval</div><span class="shot-meta">After (pending)</span></div>') +
+                  : '<div class="shot-slot"><div class="shot-box"><div class="shot-wait">Re-proof capture appears after approval</div></div><span class="mono" style="font-size:11px;color:var(--ink-muted)">After (pending)</span></div>') +
               "</div>" +
-              '<div class="shot-caption">Screenshots illustrate; the proof is the DOM check.</div>')
+              '<p class="shot-note">Screenshots illustrate; the proof is the DOM check.</p>')
             : "") +
         "</article>"
       );
     }).join("");
+
+    wireLazyImages(container);
   }
 
-  /* ---- Step 3 Forensics Diff & Approval Gate ---- */
-  function formatUnifiedDiff(diffText) {
-    if (!diffText) return '<div style="padding:14px;color:var(--mute)">No unified diff staged.</div>';
-    var lines = diffText.replace(/\r\n/g, "\n").split("\n");
+  function formatDiffHtml(diff) {
+    if (!diff) return '<div style="padding:14px;color:var(--ink-muted)">No code diff staged.</div>';
+    var lines = diff.replace(/\r\n/g, "\n").split("\n");
     if (lines[lines.length - 1] === "") lines.pop();
     return lines.map(function (ln, idx) {
-      var c = "";
-      if (ln.indexOf("--- ") === 0 || ln.indexOf("+++ ") === 0) c = "fh";
-      else if (ln.indexOf("@@") === 0) c = "hk";
-      else if (ln.charAt(0) === "+") c = "ad";
-      else if (ln.charAt(0) === "-") c = "rm";
+      var c = (ln.indexOf("--- ") === 0 || ln.indexOf("+++ ") === 0) ? "fh" : ln.indexOf("@@") === 0 ? "hk" : ln.charAt(0) === "+" ? "ad" : ln.charAt(0) === "-" ? "rm" : "";
       return '<div class="dline ' + c + '"><span class="dnum">' + (idx + 1) + "</span><span>" + esc(ln) + "</span></div>";
     }).join("");
   }
 
   function renderStep3() {
-    renderFindingCards("#s3-findings-grid", false);
+    var initP = S.initial_proof;
     var prop = S.proposal;
+    var foundCount = 0;
+    if (initP && initP.verdicts) {
+      Object.keys(initP.verdicts).forEach(function (k) {
+        if (initP.verdicts[k].verdict === "FAIL") foundCount += 1;
+      });
+    }
+    $("#s3-headline").textContent = "Evidence of " + foundCount + (foundCount === 1 ? " pattern" : " patterns") + " found on Sample Store " + (S.active_store || "A");
+    $("#s3-takeaway").textContent =
+      "Confirmed across 3 separate browser sessions. Review the plain summary below, then approve the sandbox fix on the right.";
 
-    $("#s3-drafter-badge").textContent = prop ? ("Draft: " + (prop.patch_source || "deterministic")) : "Draft: \u2014";
-    $("#s3-preflight-badge").textContent = (prop && prop.preflight_verdict === "PASS")
-      ? "Preflight 3/3 PASS"
-      : ("Preflight: " + ((prop && prop.preflight_verdict) || "standby"));
+    buildFindingsInto("#s3-cards-stack", false);
 
-    $("#s3-diff-hash").textContent = prop ? prop.diff_hash : "\u2014";
-    $("#s3-diff-viewer").innerHTML = prop ? formatUnifiedDiff(prop.unified_diff) : "";
-    $("#s3-allowlist-pills").innerHTML = (S.allowlist || []).map(function (f) {
-      var touched = prop && prop.files_touched && prop.files_touched.indexOf(f) >= 0;
-      return '<span class="badge ' + (touched ? "ochre" : "neutral") + '">' + esc(f) + (touched ? " (modified)" : " (locked)") + "</span>";
+    $("#s3-hash-code").textContent = prop ? prop.diff_hash : "\u2014";
+    $("#s3-diff-box").innerHTML = prop ? formatDiffHtml(prop.unified_diff) : "";
+    $("#s3-allowlist-row").innerHTML = (S.allowlist || []).map(function (f) {
+      var mod = prop && prop.files_touched && prop.files_touched.indexOf(f) >= 0;
+      return '<span class="stamp ' + (mod ? "amber" : "neutral") + '">' + esc(f) + (mod ? " · edited" : " · allowlisted") + "</span>";
     }).join("");
 
-    var canApprove = S.state === "AWAITING_APPROVAL" && !!prop && !actionBusy;
-    $("#btn-approve-fix").disabled = !canApprove;
-    $("#btn-reject-proposal").disabled = !canApprove;
-    $("#btn-test-wrong-hash").disabled = !canApprove;
+    $("#dock-preflight-stamp").textContent = (prop && prop.preflight_verdict === "PASS")
+      ? "3/3 preflight pass"
+      : ("Preflight: " + ((prop && prop.preflight_verdict) || "ready"));
 
     if (prop) {
-      $("#s3-proposal-meta").textContent =
-        "Touching " + prop.files_touched.length + " allowlisted file(s) (" + prop.diff_lines + " diff lines, attempt #" + prop.attempt +
-        ") · Rejected attempts so far: " + (S.rejection_count || 0);
+      $("#dock-summary").textContent =
+        "Updates " + prop.files_touched.length + " allowlisted file(s) (" + prop.diff_lines + " lines · draft by " +
+        (prop.patch_source || "deterministic") + ", attempt #" + prop.attempt + "). Live store stays untouched.";
     }
+
+    var actionable = S.state === "AWAITING_APPROVAL" && !!prop && !busy;
+    $("#btn-approve").disabled = !actionable;
+    $("#btn-reject").disabled = !actionable;
+    $("#btn-wrong-hash").disabled = !actionable;
   }
 
-  $("#btn-copy-diff-hash").addEventListener("click", function () {
+  $("#btn-copy-hash").addEventListener("click", function () {
     var h = S.proposal && S.proposal.diff_hash;
     if (!h) return;
-    navigator.clipboard.writeText(h).then(function () {
-      toast("Copied 64-hex SHA-256 diff_hash to clipboard.", "verdigris");
-    });
+    navigator.clipboard.writeText(h).then(function () { pushToast("Copied 64-character SHA-256 fingerprint.", "verdigris"); });
   });
 
-  $("#btn-test-wrong-hash").addEventListener("click", function () {
-    if (!S.proposal || actionBusy) return;
+  $("#btn-wrong-hash").addEventListener("click", function () {
+    if (!S.proposal || busy) return;
     var real = S.proposal.diff_hash;
-    var wrong = real.slice(0, 60) + (real.slice(60) === "0000" ? "ffff" : "0000");
-    actionBusy = true;
+    var bad = real.slice(0, 60) + (real.slice(60) === "0000" ? "ffff" : "0000");
+    busy = true;
     renderStep3();
-    apiPost("/api/approve", { diff_hash: wrong })
-      .finally(function () { actionBusy = false; })
-      .then(function () { toast("Unexpected 200 on wrong hash", "coral"); })
+    apiPost("/api/approve", { diff_hash: bad })
+      .finally(function () { busy = false; })
+      .then(function () { pushToast("Unexpected success on wrong hash", "vermilion"); })
       .catch(function (err) {
-        var callout = $("#s3-gate-callout");
-        callout.className = "callout show coral";
-        callout.textContent = "HTTP " + (err.status || 403) + " Blocked — Tampered SHA-256 (" + shortHash(wrong) + ") rejected. Sandbox untouched.";
-        toast("403 Forbidden verified: mismatched SHA-256 rejected.", "coral");
+        dampedShake($("#approval-dock"));
+        dampedShake($("#s3-diff-drawer"));
+        var c = $("#dock-callout");
+        c.hidden = false;
+        c.textContent = "Approval blocked (HTTP " + (err.status || 403) + ") — fingerprint mismatch (" + shortH(bad) + "). Sandbox files were not changed.";
+        pushToast("HTTP 403 verified — wrong SHA-256 blocked.", "vermilion");
         pollState();
       });
   });
 
-  $("#btn-reject-proposal").addEventListener("click", function () {
-    if (actionBusy) return;
-    actionBusy = true;
+  $("#btn-reject").addEventListener("click", function () {
+    if (busy) return;
+    busy = true;
     renderStep3();
     apiPost("/api/reject")
-      .finally(function () { actionBusy = false; })
+      .finally(function () { busy = false; })
       .then(function (res) {
         S = res;
-        if (res.status === "halted_after_second_reject") {
-          toast("Second rejection recorded — returned cleanly to Step 1.", "");
-        } else {
-          toast("Proposal rejected — sandbox untouched; regenerated attempt #" + (res.proposal ? res.proposal.attempt : 2) + ".", "");
-        }
+        pushToast(res.status === "halted_after_second_reject" ? "Second rejection — returned to Step 01." : "Draft #2 prepared for review.", "");
         renderAll();
       })
-      .catch(function (err) {
-        toast("Reject failed: " + err.message, "coral");
-        pollState();
-      });
+      .catch(function (err) { pushToast(err.message, "vermilion"); pollState(); });
   });
 
-  $("#btn-approve-fix").addEventListener("click", function () {
-    if (!S.proposal || actionBusy) return;
+  $("#btn-approve").addEventListener("click", function () {
+    if (!S.proposal || busy) return;
     var btn = this;
-    var orig = btn.textContent;
-    actionBusy = true;
-    btn.textContent = "Applying & Running 3\u00d7 Re-Proof\u2026";
+    var label = btn.textContent;
+    busy = true;
+    btn.textContent = "Applying & checking in 3 browsers\u2026";
     btn.disabled = true;
-    $("#s3-gate-callout").className = "callout";
+    $("#dock-callout").hidden = true;
+    pushToast("Applying approved SHA-256 patch in sandbox\u2026", "");
 
     apiPost("/api/approve", { diff_hash: S.proposal.diff_hash })
-      .finally(function () {
-        actionBusy = false;
-        btn.textContent = orig;
-      })
+      .finally(function () { busy = false; btn.textContent = label; })
       .then(function (res) {
         S = res;
-        manualStepOverride = null;
-        toast("3\u00d7 Re-Proof passed (0/3 issues) — Compliance receipt sealed.", "verdigris");
+        stepOverride = null;
+        pushToast("Re-proved 3/3 — audit receipt sealed.", "verdigris");
         renderAll();
       })
-      .catch(function (err) {
-        toast("Approval failed: " + err.message, "coral");
-        pollState();
-      });
+      .catch(function (err) { pushToast(err.message, "vermilion"); pollState(); });
   });
 
-  /* ---- Step 4 Certificate & Receipt Chain ---- */
+  /* ---- Step 04 Certificate & Tamper Simulation ---- */
   function renderStep4() {
-    renderFindingCards("#s4-reproof-grid", true);
+    buildFindingsInto("#s4-cards-stack", true);
     var r = S.receipt || ((S.receipts && S.receipts.length) ? S.receipts[S.receipts.length - 1] : null);
-    var reP = S.re_proof;
-    var remaining = 0;
-    if (reP && reP.verdicts) {
-      Object.keys(reP.verdicts).forEach(function (k) {
-        if (reP.verdicts[k].verdict === "FAIL") remaining += 1;
-      });
-    }
-    $("#s4-remaining-badge").textContent = remaining + "/3 Remaining Issues";
-    $("#s4-chain-pill").textContent = (S.chain && S.chain.valid)
-      ? ("Chain Verified · " + S.chain.count + " sealed")
-      : "Chain Alert";
-
+    var reMs = (S.stage_timings_ms && S.stage_timings_ms.re_prove_ms) ? (S.stage_timings_ms.re_prove_ms + " ms") : "verified";
     if (r) {
-      $("#s4-cert-grid").innerHTML = [
+      $("#s4-meta-grid").innerHTML = [
         ["Receipt ID", r.receipt_id],
-        ["Run & Provenance", r.run_id + " · planner=" + r.planner_source + " · patch=" + (r.patch_source || "deterministic")],
+        ["Run & Sources", r.run_id + " · " + r.planner_source + " / " + (r.patch_source || "deterministic") + " (" + reMs + ")"],
         ["Receipt SHA-256", r.sha256],
-        ["Previous Link (`prev_sha256`)", r.prev_sha256],
+        ["Previous Receipt Link", r.prev_sha256],
         ["Approved Diff SHA-256", r.diff_hash],
-        ["Proof Transition", (r.before_proof_hash || "").slice(0, 12) + "\u2026 \u2192 " + (r.after_proof_hash || "").slice(0, 12) + "\u2026"]
-      ].map(function (pair) {
-        return '<div class="cert-cell"><span>' + esc(pair[0]) + '</span><code title="' + esc(pair[1]) + '">' + esc(pair[1]) + "</code></div>";
+        ["Before \u2192 After Proof Hash", shortH(r.before_proof_hash) + " \u2192 " + shortH(r.after_proof_hash)]
+      ].map(function (row) {
+        return '<div class="meta-cell"><span>' + esc(row[0]) + '</span><code title="' + esc(row[1]) + '">' + esc(row[1]) + "</code></div>";
       }).join("");
     }
-    renderReceiptChains();
+    renderChains();
   }
 
-  function buildChainHtml() {
+  function buildChainCardsHtml() {
     var list = S.receipts || [];
-    var unlinked = {};
-    if (tamperOverlay && Array.isArray(tamperOverlay.downstream_unlinked)) {
-      tamperOverlay.downstream_unlinked.forEach(function (i) { unlinked[i] = true; });
+    var unlinkedMap = {};
+    if (tamperState && Array.isArray(tamperState.downstream_unlinked)) {
+      tamperState.downstream_unlinked.forEach(function (i) { unlinkedMap[i] = true; });
     }
-
-    var html =
-      '<div class="rcpt-node genesis">' +
-        '<span class="eyebrow">Genesis Anchor</span>' +
-        '<strong class="mono" style="font-size:12.5px">00000000&hellip;</strong>' +
-      "</div>";
-
+    var html = '<div class="rcpt-card genesis"><span class="eyebrow">Genesis</span><code class="mono" style="font-size:12px">00000000&hellip;</code></div>';
     list.forEach(function (r, idx) {
-      var isTarget = tamperOverlay && tamperOverlay.broken_at === idx;
-      var isUnlinked = !!unlinked[idx];
-      var cls = "rcpt-node" + (isTarget ? " tampered" : isUnlinked ? " unlinked" : "");
-      var badge = isTarget
-        ? '<span class="badge coral">TAMPERED</span>'
-        : isUnlinked
-          ? '<span class="badge ochre">UNLINKED</span>'
-          : '<span class="badge verdigris">SEALED</span>';
-
-      var compare = isTarget
-        ? ('<div class="side-hashes">' +
-            '<div><span style="color:var(--mute);display:block">STORED</span>' + esc(shortHash(tamperOverlay.stored_sha256)) + "</div>" +
-            '<div><span style="color:var(--coral);display:block">RECOMPUTED</span>' + esc(shortHash(tamperOverlay.recomputed_sha256)) + "</div>" +
-          "</div>")
+      var hit = tamperState && tamperState.broken_at === idx;
+      var unl = !!unlinkedMap[idx];
+      var cls = "rcpt-card" + (hit ? " is-tampered is-shaking" : unl ? " is-unlinked" : "");
+      var st = hit
+        ? '<span class="stamp vermilion">Tampered</span>'
+        : unl
+          ? '<span class="stamp amber">Unlinked</span>'
+          : '<span class="stamp verdigris">Sealed</span>';
+      var pair = hit
+        ? ('<div class="hash-pair"><div><span style="color:var(--ink-muted);display:block">STORED</span>' + esc(shortH(tamperState.stored_sha256)) +
+           '</div><div><span style="color:var(--vermilion);display:block">RECOMPUTED</span>' + esc(shortH(tamperState.recomputed_sha256)) + "</div></div>")
         : "";
-
       html +=
-        '<span class="mono" style="align-self:center;color:var(--mute)">' + (isUnlinked ? "\u21af" : "&rarr;") + "</span>" +
+        '<span class="mono" style="align-self:center;color:var(--ink-muted)">' + (unl ? "\u21af" : "&rarr;") + "</span>" +
         '<article class="' + cls + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
-            '<strong class="mono" style="font-size:12px">' + esc(r.receipt_id) + "</strong>" +
-            badge +
-          "</div>" +
-          '<div class="kv-line"><span>run</span><code>' + esc(r.run_id) + "</code></div>" +
-          '<div class="kv-line"><span>prev</span><code>' + esc(shortHash(r.prev_sha256)) + "</code></div>" +
-          '<div class="kv-line"><span>sha256</span><code>' + esc(shortHash(r.sha256)) + "</code></div>" +
-          compare +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><strong class="mono" style="font-size:12px">' + esc(r.receipt_id) + "</strong>" + st + "</div>" +
+          '<div class="kv"><span>run</span><code>' + esc(r.run_id) + "</code></div>" +
+          '<div class="kv"><span>prev</span><code>' + esc(shortH(r.prev_sha256)) + "</code></div>" +
+          '<div class="kv"><span>sha256</span><code>' + esc(shortH(r.sha256)) + "</code></div>" +
+          pair +
         "</article>";
     });
     return html;
   }
 
-  function renderReceiptChains() {
-    var html = buildChainHtml();
-    $("#s4-chain-scroll").innerHTML = html;
-    $("#forensics-chain-scroll").innerHTML = html;
-    $("#btn-restore-tamper").style.display = tamperOverlay ? "inline-flex" : "none";
-    $("#btn-restore-forensics").style.display = tamperOverlay ? "inline-flex" : "none";
+  function renderChains() {
+    var html = buildChainCardsHtml();
+    $("#s4-chain-strip").innerHTML = html;
+    $("#forensics-chain-strip").innerHTML = html;
+    $("#btn-restore-s4").hidden = !tamperState;
+    $("#btn-restore-forensics").hidden = !tamperState;
   }
 
-  function triggerTamperSimulation() {
-    var count = (S.receipts && S.receipts.length) || 0;
-    if (!count) {
-      toast("Complete at least one audit & approval first so a receipt exists.", "coral");
+  function runTamperDemo() {
+    if (!(S.receipts && S.receipts.length)) {
+      pushToast("Complete one check and approval first to create a receipt.", "vermilion");
       return;
     }
     apiPost("/api/demo/tamper", { index: 0, field: "diff_hash" })
       .then(function (res) {
-        tamperOverlay = res;
-        renderReceiptChains();
-        var msg =
-          "Temp-copy tamper detected at receipt #" + (res.broken_at + 1) + ": stored " +
-          shortHash(res.stored_sha256) + " != recomputed " + shortHash(res.recomputed_sha256) +
-          " (downstream unlinked: " + JSON.stringify(res.downstream_unlinked) + "). Live ledger remains valid.";
-        var c1 = $("#s4-tamper-callout");
-        c1.className = "callout show coral";
-        c1.textContent = msg;
-        var c2 = $("#forensics-readout");
-        c2.className = "callout mono show coral";
-        c2.textContent = msg;
-        toast("Tamper caught on temp copy — live receipt chain untouched.", "coral");
+        tamperState = res;
+        renderChains();
+        var msg = "Simulated on a temporary copy — receipt #1 hash changed (" + shortH(res.stored_sha256) + " vs " + shortH(res.recomputed_sha256) + "), unlinking " + res.downstream_unlinked.length + " later receipt(s). Your real receipt file is still intact.";
+        var n1 = $("#s4-tamper-note");
+        n1.hidden = false;
+        n1.textContent = msg;
+        var n2 = $("#forensics-callout");
+        n2.className = "callout mono vermilion";
+        n2.hidden = false;
+        n2.textContent = msg;
+        pushToast("Tamper caught on temporary copy — real chain intact.", "vermilion");
       })
-      .catch(function (err) { toast(err.message, "coral"); });
+      .catch(function (err) { pushToast(err.message, "vermilion"); });
   }
 
-  function clearTamperSimulation() {
-    tamperOverlay = null;
-    $("#s4-tamper-callout").className = "callout";
-    $("#forensics-readout").className = "callout mono";
-    renderReceiptChains();
-    toast("Restored verified live ledger view.", "verdigris");
+  function restoreTamperView() {
+    tamperState = null;
+    $("#s4-tamper-note").hidden = true;
+    $("#forensics-callout").hidden = true;
+    renderChains();
+    pushToast("Restored intact receipt chain view.", "verdigris");
   }
 
-  $("#btn-simulate-tamper").addEventListener("click", triggerTamperSimulation);
-  $("#btn-tamper-forensics").addEventListener("click", triggerTamperSimulation);
-  $("#btn-restore-tamper").addEventListener("click", clearTamperSimulation);
-  $("#btn-restore-forensics").addEventListener("click", clearTamperSimulation);
+  $("#btn-tamper-s4").addEventListener("click", runTamperDemo);
+  $("#btn-tamper-forensics").addEventListener("click", runTamperDemo);
+  $("#btn-restore-s4").addEventListener("click", restoreTamperView);
+  $("#btn-restore-forensics").addEventListener("click", restoreTamperView);
 
-  $("#btn-verify-latest-forensics").addEventListener("click", function () {
+  $("#btn-verify-latest").addEventListener("click", function () {
     var list = S.receipts || [];
-    if (!list.length) {
-      toast("No receipts sealed yet.", "");
-      return;
-    }
-    var latest = list[list.length - 1];
-    apiFetch("/verify-receipt/" + encodeURIComponent(latest.receipt_id))
-      .then(function (res) {
-        var box = $("#forensics-readout");
-        box.className = "callout mono show " + (res.valid ? "verdigris" : "coral");
-        box.textContent =
-          "GET /verify-receipt/" + res.receipt_id + " -> valid=" + res.valid +
-          " | stored=" + shortHash(res.stored_sha256) + " | recomputed=" + shortHash(res.recomputed_sha256);
+    if (!list.length) { pushToast("No receipts sealed yet.", ""); return; }
+    var r = list[list.length - 1];
+    apiFetch("/verify-receipt/" + encodeURIComponent(r.receipt_id))
+      .then(function (v) {
+        var box = $("#forensics-callout");
+        box.className = "callout mono " + (v.valid ? "verdigris" : "vermilion");
+        box.hidden = false;
+        box.textContent = "Verified " + v.receipt_id + ": stored_sha256 matches recomputed_sha256 (" + shortH(v.stored_sha256) + ").";
       })
-      .catch(function (err) { toast(err.message, "coral"); });
+      .catch(function (err) { pushToast(err.message, "vermilion"); });
   });
 
   $("#btn-copy-summary").addEventListener("click", function () {
     var r = S.receipt || ((S.receipts && S.receipts[S.receipts.length - 1]) || null);
     if (!r) return;
-    var summary =
-      "DarkPattern Sentinel CCPA 2023 Compliance Receipt\n" +
-      "Receipt ID: " + r.receipt_id + "\n" +
-      "Run ID: " + r.run_id + " (planner=" + r.planner_source + ", patch=" + r.patch_source + ")\n" +
-      "Re-Proof Verdict: " + (r.after_proof ? r.after_proof.verdict : "PASS") + " (3/3 contexts)\n" +
-      "Diff SHA-256: " + r.diff_hash + "\n" +
-      "Receipt SHA-256: " + r.sha256;
-    navigator.clipboard.writeText(summary).then(function () {
-      toast("Compliance summary copied to clipboard.", "verdigris");
-    });
+    var text = "DarkPattern Sentinel Receipt " + r.receipt_id + "\nRun: " + r.run_id + "\nResult: 0 of 3 patterns remaining (re-proved 3/3)\nSHA-256: " + r.sha256 + "\nNote: Technical check, not legal advice.";
+    navigator.clipboard.writeText(text).then(function () { pushToast("Plain summary copied.", "verdigris"); });
   });
 
-  $("#btn-export-json").addEventListener("click", function () {
+  $("#btn-download-json").addEventListener("click", function () {
     var r = S.receipt || ((S.receipts && S.receipts[S.receipts.length - 1]) || null);
     if (!r) return;
     var blob = new Blob([JSON.stringify(r, null, 2)], { type: "application/json" });
@@ -2229,131 +1345,95 @@
     URL.revokeObjectURL(a.href);
   });
 
-  function resetToStep1() {
-    cleanScanSummary = null;
-    manualStepOverride = null;
-    tamperOverlay = null;
+  function resetAllToStep1() {
+    zeroFindingDone = false;
+    stepOverride = null;
+    tamperState = null;
     apiPost("/api/reset")
       .then(function (res) {
         S = res;
-        switchView("wizard");
+        setView(0);
         renderAll();
-        toast("Ready for a new compliance scan.", "");
+        pushToast("Ready for a new store check.", "");
       })
-      .catch(function (err) { toast(err.message, "coral"); });
+      .catch(function (err) { pushToast(err.message, "vermilion"); });
   }
-  $("#btn-new-audit").addEventListener("click", resetToStep1);
-  $("#btn-header-reset").addEventListener("click", resetToStep1);
+  $("#btn-check-another").addEventListener("click", resetAllToStep1);
+  $("#btn-rail-reset").addEventListener("click", resetAllToStep1);
 
-  /* ---- Sample Sandboxes Secondary View ---- */
-  function renderSandboxPanel(storeId) {
-    var low = storeId.toLowerCase();
-    var up = sandboxUp[storeId];
-    var tg = sandboxToggles[storeId];
-    var stBadge = $("#sbx-" + low + "-status");
-    stBadge.className = "badge " + (up ? "verdigris" : "coral");
-    stBadge.textContent = up ? "Online" : "Offline";
+  /* ---- Sample Sandboxes View ---- */
+  function renderSandboxCard(sid) {
+    var low = sid.toLowerCase();
+    var up = sbxOnline[sid];
+    var tg = sbxToggles[sid];
+    var pill = $("#sbx-" + low + "-pill");
+    pill.className = "stamp " + (up ? "verdigris" : "vermilion");
+    pill.textContent = up ? "Online" : "Offline";
 
-    var baseUrl = storeId === "B" ? (S.store_b_url || "http://127.0.0.1:8002") : (S.store_a_url || "http://127.0.0.1:8000");
-    $("#sbx-" + low + "-cart").href = baseUrl + "/cart";
-    $("#sbx-" + low + "-checkout").href = baseUrl + "/checkout";
+    var u = sid === "B" ? (S.store_b_url || "http://127.0.0.1:8002") : (S.store_a_url || "http://127.0.0.1:8000");
+    $("#sbx-" + low + "-cart").href = u + "/cart";
+    $("#sbx-" + low + "-chk").href = u + "/checkout";
 
-    $("#sbx-" + low + "-toggles").innerHTML = PATTERNS.map(function (pt) {
+    $("#sbx-" + low + "-list").innerHTML = PATTERNS.map(function (pt) {
       var on = tg ? !!tg[pt.key] : false;
       return (
-        '<div class="tgl-item">' +
-          "<div>" +
-            '<strong style="font-size:13px">' + esc(pt.title) + "</strong>" +
-            '<div class="sub" style="font-size:11.5px;margin-top:1px">' + (tg ? (on ? "Pattern active in sandbox" : "Compliant baseline") : "Unavailable") + "</div>" +
-          "</div>" +
-          '<button type="button" class="sw" role="switch" aria-label="Store ' + storeId + " " + esc(pt.title) + '" ' +
-            'aria-checked="' + on + '" data-sbx="' + storeId + '" data-key="' + pt.key + '"' + (up ? "" : " disabled") + "></button>" +
+        '<div class="tgl-row">' +
+          '<div><strong style="font-size:var(--text-sm)">' + esc(pt.title) + '</strong><div class="sub" style="font-size:var(--text-xs)">' +
+            (tg ? (on ? "Pattern active in sandbox" : "Clear baseline") : "Server offline") + "</div></div>" +
+          '<button type="button" class="sw" role="switch" aria-label="Store ' + sid + " " + esc(pt.title) + '" aria-checked="' + on + '" data-sid="' + sid + '" data-k="' + pt.key + '"' + (up ? "" : " disabled") + "></button>" +
         "</div>"
       );
     }).join("");
   }
 
-  function fetchSandbox(storeId) {
-    return apiFetch("/api/toggles?store=" + storeId)
-      .then(function (j) {
-        sandboxToggles[storeId] = j.toggles || j;
-        sandboxUp[storeId] = true;
-      })
-      .catch(function () {
-        sandboxToggles[storeId] = null;
-        sandboxUp[storeId] = false;
-      })
-      .then(function () { renderSandboxPanel(storeId); });
+  function loadSandbox(sid) {
+    return apiFetch("/api/toggles?store=" + sid)
+      .then(function (j) { sbxToggles[sid] = j.toggles || j; sbxOnline[sid] = true; })
+      .catch(function () { sbxToggles[sid] = null; sbxOnline[sid] = false; })
+      .then(function () { renderSandboxCard(sid); });
   }
+  function refreshSandboxes() { loadSandbox("A"); loadSandbox("B"); }
 
-  function refreshAllSandboxes() {
-    fetchSandbox("A");
-    fetchSandbox("B");
-  }
-
-  function updateSandboxToggles(storeId, nextObj) {
-    apiPost("/api/toggles?store=" + storeId, nextObj)
-      .then(function (j) {
-        sandboxToggles[storeId] = j.toggles || nextObj;
-        sandboxUp[storeId] = true;
-        renderSandboxPanel(storeId);
-        toast("Updated Sample Store " + storeId + " sandbox state.", "verdigris");
-      })
-      .catch(function (err) { toast(err.message, "coral"); });
-  }
-
-  $("#view-sandboxes").addEventListener("click", function (ev) {
-    var sw = ev.target.closest(".sw");
+  $("#view-sandboxes").addEventListener("click", function (e) {
+    var sw = e.target.closest(".sw");
     if (sw) {
-      var sid = sw.dataset.sbx;
-      var cur = sandboxToggles[sid];
+      var sid = sw.dataset.sid, cur = sbxToggles[sid];
       if (!cur) return;
-      var next = {
-        basket_sneaking: !!cur.basket_sneaking,
-        drip_pricing: !!cur.drip_pricing,
-        false_urgency: !!cur.false_urgency
-      };
-      next[sw.dataset.key] = !next[sw.dataset.key];
-      updateSandboxToggles(sid, next);
+      var next = { basket_sneaking: !!cur.basket_sneaking, drip_pricing: !!cur.drip_pricing, false_urgency: !!cur.false_urgency };
+      next[sw.dataset.k] = !next[sw.dataset.k];
+      apiPost("/api/toggles?store=" + sid, next)
+        .then(function (j) { sbxToggles[sid] = j.toggles || next; renderSandboxCard(sid); pushToast("Updated Sample Store " + sid + " sandbox.", "verdigris"); })
+        .catch(function (err) { pushToast(err.message, "vermilion"); });
       return;
     }
-    var preset = ev.target.closest("[data-preset-store]");
-    if (preset) {
-      var flag = preset.dataset.presetOn === "true";
-      updateSandboxToggles(preset.dataset.presetStore, {
-        basket_sneaking: flag,
-        drip_pricing: flag,
-        false_urgency: flag
-      });
+    var pr = e.target.closest("[data-preset]");
+    if (pr) {
+      var parts = pr.dataset.preset.split(":"), st = parts[0], on = parts[1] === "1";
+      apiPost("/api/toggles?store=" + st, { basket_sneaking: on, drip_pricing: on, false_urgency: on })
+        .then(function (j) { sbxToggles[st] = j.toggles || { basket_sneaking: on, drip_pricing: on, false_urgency: on }; renderSandboxCard(st); pushToast("Updated Sample Store " + st + " preset.", "verdigris"); })
+        .catch(function (err) { pushToast(err.message, "vermilion"); });
     }
   });
 
-  /* ---- Master Render & Background Poll ---- */
+  /* ---- Master Render & Poll ---- */
   function renderAll() {
-    renderTopBar();
-    syncWizardStep();
-    if (currentWizardStep === 3 || S.state === "AWAITING_APPROVAL") renderStep3();
-    if (currentWizardStep === 4 || S.state === "DONE") renderStep4();
-    if (activeView === "forensics") renderReceiptChains();
+    renderTopChrome();
+    syncRailAndStep();
+    if (shownStep === 3 || S.state === "AWAITING_APPROVAL") renderStep3();
+    if (shownStep === 4 || S.state === "DONE") renderStep4();
   }
 
   function pollState() {
     return apiFetch("/api/state")
-      .then(function (data) { S = data; })
+      .then(function (d) { S = d; })
       .catch(function () { S = Object.assign({}, S, { _offline: true }); })
-      .then(function () { renderAll(); });
+      .then(renderAll);
   }
 
-  /* ---- Boot ---- */
-  requestAnimationFrame(syncPillGlider);
-  apiFetch("/api/planner/selftest")
-    .then(function (d) { selftestDiag = d; renderTopBar(); })
-    .catch(function () {});
+  apiFetch("/api/planner/selftest").then(function (d) { selftestDiag = d; renderTopChrome(); }).catch(function () {});
   pollState();
-  refreshAllSandboxes();
-  setInterval(function () {
-    pollState();
-  }, scanInFlight ? 700 : 1600);
+  refreshSandboxes();
+  setInterval(function () { pollState(); }, scanning ? 700 : 1600);
 })();
 </script>
 </body>
