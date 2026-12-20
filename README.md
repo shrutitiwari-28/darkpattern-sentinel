@@ -7,7 +7,7 @@
 
 Sentinel checks an online store for three dark patterns named in India's CCPA 2023 guidelines (**basket sneaking**, **drip pricing**, **false urgency**), proves each one in three fresh browsers, drafts a fix, waits for a person to approve that exact diff, re-proves, and seals a tamper-evident receipt.
 
-**Try it:** [Live app](<SENTINEL_ENGINE_URL>) · [Sample Store A](<STORE_A_URL>) · [Sample Store B](https://store-b-ocfrfqqjia-el.a.run.app) · [90-second demo](<DEMO_VIDEO_URL>)
+**Try it:** [Live app](https://sentinel-engine-ocfrfqqjia-el.a.run.app) · [Sample Store A](https://store-service-ocfrfqqjia-el.a.run.app) · [Sample Store B](https://store-b-ocfrfqqjia-el.a.run.app)
 
 > Findings are evidence of a pattern, not a legal opinion. This is a technical check, not legal advice.
 
@@ -62,7 +62,6 @@ Dashboard
 | :--- | :--- | :--- |
 | Median audit time (local, Store A, N=10) | 7.01 s (p95 8.34 s), 10/10 identical verdicts | `docs/benchmark.md` |
 | Detection accuracy on both sample stores | 48/48 pattern calls, 16/16 exact matches, clean stores produce zero proposals | `docs/eval.md` |
-| Live audit time (Cloud Run) | `<LIVE_MEDIAN>` | `docs/live-smoke.md` |
 | Automated tests | 76 unit tests + 8 browser checks, run in CI | `.github/workflows/ci.yml` |
 
 *The accuracy run uses sample stores built by the author, so treat it as a regression test of the detectors, not proof that they generalize to arbitrary sites.*
@@ -81,7 +80,7 @@ Store B   receipt_id: rcpt-2267d8914af3   run: run-d3e1d1913f
           approved diff: 94d30340…aeafd2  receipt hash: 1ab3481e…ea3b0b
 ```
 
-Check live: `<SENTINEL_ENGINE_URL>/verify-receipt/rcpt-23ee2b1a70ee` · `<SENTINEL_ENGINE_URL>/verify-receipt/rcpt-2267d8914af3`
+Check live: `https://sentinel-engine-ocfrfqqjia-el.a.run.app/verify-receipt/rcpt-23ee2b1a70ee` · `https://sentinel-engine-ocfrfqqjia-el.a.run.app/verify-receipt/rcpt-2267d8914af3`
 
 Full receipts for both stores are in `docs/sample-receipts/`.
 
