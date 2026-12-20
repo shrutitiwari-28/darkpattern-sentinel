@@ -8,7 +8,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 PlannerSource = Literal["gemini", "fallback"]
 PatchSource = Literal["gemini", "deterministic"]
-FallbackReason = Literal["no_key", "api_error", "invalid_json", "selectors_invalid"]
+FallbackReason = Literal[
+    "no_key",
+    "timeout",
+    "auth_error",
+    "api_error",
+    "invalid_json",
+    "selectors_invalid",
+]
 AuthMode = Literal["api_key", "vertex"]
 DarkPatternName = Literal["basket_sneaking", "drip_pricing", "false_urgency"]
 

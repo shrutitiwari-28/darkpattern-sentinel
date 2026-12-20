@@ -232,7 +232,12 @@ def _draft_with_gemini_edits(
     confirmed: set[str],
 ) -> tuple[str, list[str]]:
     """Ask Gemini for JSON edits [{file, old, new}], validate allowlist + exact-once + size cap."""
-    from explorer import create_genai_client, redact_secrets, resolve_gemini_config
+    from explorer import (
+        call_with_gemini_timeout,
+        create_genai_client,
+        redact_secrets,
+        resolve_gemini_config,
+    )
     from google.genai import types
 
     cfg = resolve_gemini_config()
@@ -261,14 +266,16 @@ def _draft_with_gemini_edits(
     )
 
     try:
-        resp = client.models.generate_content(
-            model=cfg["model"],
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=schema_obj,
-                temperature=0.0,
-            ),
+        resp = call_with_gemini_timeout(
+            lambda: client.models.generate_content(
+                model=cfg["model"],
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=schema_obj,
+                    temperature=0.0,
+                ),
+            )
         )
         payload = json.loads(resp.text or "{}")
     except Exception as exc:
@@ -350,7 +357,12 @@ def generate_proposal(
             diff, touched = _draft_with_gemini_edits(before_map, confirmed)
             patch_source = "gemini"
         except Exception as exc:
-            logger.warning("Gemini patch drafter fell back to deterministic fixers: %s", exc)
+            from explorer import redact_secrets
+
+            logger.warning(
+                "Gemini patch drafter fell back to deterministic fixers: %s",
+                redact_secrets(str(exc)),
+            )
             diff, touched = _draft_with_deterministic_fixers(before_map, confirmed)
             patch_source = "deterministic"
     else:

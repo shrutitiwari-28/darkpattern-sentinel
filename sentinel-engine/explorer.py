@@ -1,11 +1,13 @@
 """Gemini Explorer: live Store DOM/screenshot -> validated TestPlan + diagnostics & selftest."""
 
+import asyncio
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 import json
 import logging
 import os
 import re
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable, TypeVar
 import uuid
 
 from pydantic import ValidationError
@@ -14,6 +16,7 @@ from models import (
     AuthMode,
     CartSelectors,
     CheckoutSelectors,
+    FallbackReason,
     PlannerDiagnostics,
     TestPlan,
 )
@@ -23,6 +26,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("sentinel.explorer")
 DEFAULT_GEMINI_MODEL = "gemini-3.7-flash"
+DEFAULT_GEMINI_TIMEOUT_SECONDS = 20.0
+_T = TypeVar("_T")
 
 PLAN_JSON_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -56,9 +61,11 @@ PLAN_JSON_SCHEMA: dict[str, Any] = {
 }
 
 _KEY_PATTERNS = [
-    re.compile(r"AIza[0-9A-Za-z_\-]{16,}"),
-    re.compile(r"(?i)(key|api_key|token|secret)=([A-Za-z0-9_\-\.]{6,})"),
-    re.compile(r"(?i)bearer\s+[A-Za-z0-9_\-\.]{8,}"),
+    re.compile(r"AIza[0-9A-Za-z_\-]{8,}"),
+    re.compile(
+        r"(?i)(x-goog-api-key|api[_-]?key|key|token|secret|password)\s*([:=])\s*([A-Za-z0-9_\-\.]{6,})"
+    ),
+    re.compile(r"(?i)bearer\s+[A-Za-z0-9_\-\.]{6,}"),
 ]
 
 
@@ -80,9 +87,68 @@ def redact_secrets(message: str | None) -> str | None:
         if secret and len(secret) >= 4:
             out = out.replace(secret, "[REDACTED]")
     out = _KEY_PATTERNS[0].sub("AIza[REDACTED]", out)
-    out = _KEY_PATTERNS[1].sub(r"\1=[REDACTED]", out)
+    out = _KEY_PATTERNS[1].sub(r"\1\2[REDACTED]", out)
     out = _KEY_PATTERNS[2].sub("Bearer [REDACTED]", out)
     return out[:500]
+
+
+def get_gemini_timeout_seconds() -> float:
+    """Read Gemini request timeout in seconds from GEMINI_TIMEOUT_SECONDS (default 20.0s)."""
+    raw = (os.getenv("GEMINI_TIMEOUT_SECONDS") or "").strip()
+    if not raw:
+        return DEFAULT_GEMINI_TIMEOUT_SECONDS
+    try:
+        parsed = float(raw)
+        return parsed if parsed > 0 else DEFAULT_GEMINI_TIMEOUT_SECONDS
+    except ValueError:
+        return DEFAULT_GEMINI_TIMEOUT_SECONDS
+
+
+def classify_gemini_error(exc: BaseException) -> tuple[FallbackReason, str]:
+    """Map timeout, credential/auth, or upstream SDK errors to a clean FallbackReason."""
+    cls_name = exc.__class__.__name__
+    msg_low = str(exc).lower()
+    if (
+        isinstance(exc, (TimeoutError, FuturesTimeoutError, asyncio.TimeoutError))
+        or "timeout" in cls_name.lower()
+        or "timed out" in msg_low
+        or "deadline exceeded" in msg_low
+    ):
+        norm_cls = "TimeoutError" if isinstance(exc, FuturesTimeoutError) else cls_name
+        return ("timeout", norm_cls)
+    if any(
+        marker in msg_low
+        for marker in (
+            "401",
+            "403",
+            "unauthenticated",
+            "permission_denied",
+            "api_key_invalid",
+            "invalid api key",
+            "unauthorized",
+        )
+    ):
+        return ("auth_error", cls_name)
+    return ("api_error", cls_name)
+
+
+def call_with_gemini_timeout(
+    fn: Callable[..., _T],
+    *args: Any,
+    timeout_s: float | None = None,
+    **kwargs: Any,
+) -> _T:
+    """Execute a synchronous Gemini SDK call under a strict wall-clock timeout."""
+    limit = get_gemini_timeout_seconds() if timeout_s is None else timeout_s
+    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="gemini-timeout")
+    future = executor.submit(fn, *args, **kwargs)
+    try:
+        return future.result(timeout=limit)
+    except FuturesTimeoutError as exc:
+        executor.shutdown(wait=False, cancel_futures=True)
+        raise TimeoutError(f"Gemini call exceeded timeout of {limit:.2f}s.") from exc
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
 
 
 def resolve_gemini_config() -> dict[str, Any]:
@@ -155,8 +221,11 @@ def log_startup_models() -> list[str]:
         return []
 
     try:
-        client = create_genai_client(cfg)
-        names = [m.name for m in client.models.list() if getattr(m, "name", None)]
+        def _list_names() -> list[str]:
+            client = create_genai_client(cfg)
+            return [m.name for m in client.models.list() if getattr(m, "name", None)]
+
+        names = call_with_gemini_timeout(_list_names)
         logger.info("Gemini startup models (%d available): %s", len(names), names[:30])
         normalized = {n.removeprefix("models/") for n in names}
         target = cfg["model"].removeprefix("models/")
@@ -168,9 +237,10 @@ def log_startup_models() -> list[str]:
             )
         return names
     except Exception as exc:
+        _, err_cls = classify_gemini_error(exc)
         logger.warning(
             "Gemini startup models.list() failed (%s): %s",
-            exc.__class__.__name__,
+            err_cls,
             redact_secrets(str(exc)),
         )
         return []
@@ -211,13 +281,16 @@ def run_planner_selftest() -> PlannerDiagnostics:
     try:
         from google.genai import types
 
-        client = create_genai_client(cfg)
-        resp = client.models.generate_content(
-            model=cfg["model"],
-            contents="Reply with OK.",
-            config=types.GenerateContentConfig(max_output_tokens=4, temperature=0.0),
-        )
-        _ = resp.text
+        def _ping() -> str:
+            client = create_genai_client(cfg)
+            resp = client.models.generate_content(
+                model=cfg["model"],
+                contents="Reply with OK.",
+                config=types.GenerateContentConfig(max_output_tokens=4, temperature=0.0),
+            )
+            return resp.text or ""
+
+        _ = call_with_gemini_timeout(_ping)
         elapsed = int((time.perf_counter() - t0) * 1000)
         return PlannerDiagnostics(
             model=cfg["model"],
@@ -231,16 +304,22 @@ def run_planner_selftest() -> PlannerDiagnostics:
         )
     except Exception as exc:
         elapsed = int((time.perf_counter() - t0) * 1000)
-        logger.exception("Gemini planner selftest failed")
+        reason, err_cls = classify_gemini_error(exc)
+        logger.warning(
+            "Gemini planner selftest failed (%s/%s): %s",
+            reason,
+            err_cls,
+            redact_secrets(str(exc)),
+        )
         return PlannerDiagnostics(
             model=cfg["model"],
             auth_mode=cfg["auth_mode"],
             key_present=cfg["key_present"],
-            error_class=exc.__class__.__name__,
+            error_class=err_cls,
             error_message=redact_secrets(str(exc)),
             selectors_valid=None,
             latency_ms=elapsed,
-            fallback_reason="api_error",
+            fallback_reason=reason,
         )
 
 
@@ -425,17 +504,26 @@ async def explore_store(store_url: str) -> TestPlan:
                 )
 
             try:
-                raw_json = _request_gemini_selectors(
-                    cart_html=cart_html,
-                    checkout_html=checkout_html,
-                    cart_screenshot_png=cart_png,
-                    cfg=cfg,
+                raw_json = await asyncio.to_thread(
+                    call_with_gemini_timeout,
+                    lambda: _request_gemini_selectors(
+                        cart_html=cart_html,
+                        checkout_html=checkout_html,
+                        cart_screenshot_png=cart_png,
+                        cfg=cfg,
+                    ),
                 )
             except Exception as exc:
-                logger.exception("Gemini API error during explore_store")
+                reason, err_cls = classify_gemini_error(exc)
+                logger.warning(
+                    "Gemini explore_store fallback (%s/%s): %s",
+                    reason,
+                    err_cls,
+                    redact_secrets(str(exc)),
+                )
                 return await _fallback_with_diag(
-                    reason="api_error",
-                    err_cls=exc.__class__.__name__,
+                    reason=reason,
+                    err_cls=err_cls,
                     err_msg=str(exc),
                     sel_valid=None,
                 )

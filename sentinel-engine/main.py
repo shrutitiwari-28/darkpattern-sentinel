@@ -2,6 +2,7 @@
 import asyncio
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+import json
 import logging
 import os
 from pathlib import Path
@@ -23,6 +24,7 @@ import receipts
 from explorer import (
     FallbackSelectorValidationError,
     build_fallback_test_plan,
+    classify_gemini_error,
     explore_store,
     log_startup_models,
     redact_secrets,
@@ -41,6 +43,42 @@ from sandbox_server import SandboxServer
 from state_machine import EngineState, engine_state_machine as sm
 
 logger = logging.getLogger("sentinel.main")
+pipeline_logger = logging.getLogger("sentinel.pipeline")
+pipeline_logger.setLevel(logging.INFO)
+if not logging.getLogger().handlers and not pipeline_logger.handlers:
+    _pipe_handler = logging.StreamHandler()
+    _pipe_handler.setFormatter(logging.Formatter("%(message)s"))
+    pipeline_logger.addHandler(_pipe_handler)
+PipelineStage = Literal[
+    "connect",
+    "plan",
+    "prove",
+    "draft_preflight",
+    "approve",
+    "re_prove",
+    "seal",
+]
+
+
+def emit_pipeline_log(
+    *,
+    run_id: str | None,
+    stage: PipelineStage | str,
+    event: str = "stage_complete",
+    level: int = logging.INFO,
+    **fields: Any,
+) -> dict[str, Any]:
+    """Emit a single-line structured JSON pipeline event containing run_id and stage."""
+    entry: dict[str, Any] = {
+        "timestamp": utc_now_iso(),
+        "service": "sentinel-engine",
+        "run_id": run_id,
+        "stage": stage,
+        "event": event,
+        **fields,
+    }
+    pipeline_logger.log(level, json.dumps(entry, sort_keys=True, default=str))
+    return entry
 
 STORE_URL = os.getenv("STORE_URL", "http://127.0.0.1:8000").rstrip("/")
 STORE_B_URL = os.getenv("STORE_B_URL", "http://127.0.0.1:8002").rstrip("/")
@@ -307,17 +345,24 @@ async def _plan(target_store_url: str):
     except (PlaywrightUnavailableError, FallbackSelectorValidationError):
         raise
     except Exception as exc:
-        logger.exception("Explorer execution crashed in _plan for %s", target_store_url)
+        reason, err_cls = classify_gemini_error(exc)
+        logger.warning(
+            "Explorer execution fell back in _plan for %s (%s/%s): %s",
+            target_store_url,
+            reason,
+            err_cls,
+            redact_secrets(str(exc)),
+        )
         cfg = resolve_gemini_config()
         diag = PlannerDiagnostics(
             model=cfg["model"],
             auth_mode=cfg["auth_mode"],
             key_present=cfg["key_present"],
-            error_class=exc.__class__.__name__,
+            error_class=err_cls,
             error_message=redact_secrets(str(exc)),
             selectors_valid=None,
             latency_ms=int((time.perf_counter() - t0) * 1000),
-            fallback_reason="api_error",
+            fallback_reason=reason,
         )
         return build_fallback_test_plan(target_store_url, diagnostics=diag)
 
@@ -337,6 +382,129 @@ async def index():
     return HTMLResponse("<h1>DarkPattern Sentinel</h1><p>static/index.html not found yet.</p>")
 
 
+async def _probe_http_service(base_url: str, timeout_s: float = 3.0) -> dict[str, Any]:
+    target = f"{base_url.rstrip('/')}/health"
+    t0 = time.perf_counter()
+    try:
+        async with httpx.AsyncClient(timeout=timeout_s) as client:
+            resp = await client.get(target)
+        elapsed = int((time.perf_counter() - t0) * 1000)
+        ok = resp.status_code == 200
+        return {
+            "ok": ok,
+            "status": "ok" if ok else "error",
+            "url": base_url.rstrip("/"),
+            "http_status": resp.status_code,
+            "latency_ms": elapsed,
+            "detail": None if ok else f"HTTP {resp.status_code}",
+        }
+    except Exception as exc:
+        elapsed = int((time.perf_counter() - t0) * 1000)
+        return {
+            "ok": False,
+            "status": "unreachable",
+            "url": base_url.rstrip("/"),
+            "http_status": None,
+            "latency_ms": elapsed,
+            "detail": redact_secrets(f"{exc.__class__.__name__}: {exc}"),
+        }
+
+
+def _probe_chromium_sync() -> dict[str, Any]:
+    t0 = time.perf_counter()
+    try:
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(
+                headless=True,
+                args=["--no-sandbox", "--disable-dev-shm-usage"],
+            )
+            version = browser.version
+            browser.close()
+        return {
+            "ok": True,
+            "status": "ok",
+            "version": version,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+            "detail": None,
+        }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "status": "unavailable",
+            "version": None,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+            "detail": redact_secrets(f"{exc.__class__.__name__}: {exc}"),
+        }
+
+
+async def _probe_chromium(timeout_s: float = 10.0) -> dict[str, Any]:
+    t0 = time.perf_counter()
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(_probe_chromium_sync), timeout=timeout_s)
+    except Exception as exc:
+        return {
+            "ok": False,
+            "status": "unavailable",
+            "version": None,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+            "detail": redact_secrets(f"{exc.__class__.__name__}: {exc}"),
+        }
+
+
+def _probe_gcs_bucket_sync() -> dict[str, Any]:
+    bucket_name = (os.getenv("GCS_BUCKET") or "").strip()
+    if not bucket_name:
+        return {
+            "ok": True,
+            "configured": False,
+            "status": "not_configured",
+            "bucket": None,
+            "latency_ms": 0,
+            "detail": "GCS_BUCKET not set; using local JSONL receipt ledger.",
+        }
+    t0 = time.perf_counter()
+    try:
+        client = receipts._get_gcs_client(getattr(ledger, "_gcs_client", None))
+        bucket = client.bucket(bucket_name)
+        exists = bool(bucket.exists())
+        elapsed = int((time.perf_counter() - t0) * 1000)
+        return {
+            "ok": exists,
+            "configured": True,
+            "status": "ok" if exists else "not_found",
+            "bucket": bucket_name,
+            "latency_ms": elapsed,
+            "detail": None if exists else f"Bucket {bucket_name!r} was not found.",
+        }
+    except Exception as exc:
+        elapsed = int((time.perf_counter() - t0) * 1000)
+        return {
+            "ok": False,
+            "configured": True,
+            "status": "unreachable",
+            "bucket": bucket_name,
+            "latency_ms": elapsed,
+            "detail": redact_secrets(f"{exc.__class__.__name__}: {exc}"),
+        }
+
+
+async def _probe_gcs_bucket(timeout_s: float = 5.0) -> dict[str, Any]:
+    t0 = time.perf_counter()
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(_probe_gcs_bucket_sync), timeout=timeout_s)
+    except Exception as exc:
+        return {
+            "ok": False,
+            "configured": True,
+            "status": "unreachable",
+            "bucket": (os.getenv("GCS_BUCKET") or "").strip() or None,
+            "latency_ms": int((time.perf_counter() - t0) * 1000),
+            "detail": redact_secrets(f"{exc.__class__.__name__}: {exc}"),
+        }
+
+
 @app.get("/health")
 async def health() -> dict[str, Any]:
     return {
@@ -345,6 +513,40 @@ async def health() -> dict[str, Any]:
         "state": sm.state.value,
         "store_url": STORE_URL,
         "sandbox_root": str(patcher.get_sandbox_root()),
+    }
+
+
+@app.get("/api/health/deep")
+async def deep_health() -> dict[str, Any]:
+    store_a_url = (os.getenv("STORE_URL") or STORE_URL).rstrip("/")
+    store_b_url = (os.getenv("STORE_B_URL") or STORE_B_URL).rstrip("/")
+    store_a, store_b, chromium, gcs_bucket = await asyncio.gather(
+        _probe_http_service(store_a_url),
+        _probe_http_service(store_b_url),
+        _probe_chromium(),
+        _probe_gcs_bucket(),
+    )
+    all_ok = bool(store_a["ok"] and store_b["ok"] and chromium["ok"] and gcs_bucket["ok"])
+    if all_ok:
+        overall = "ok"
+    elif chromium["ok"] and (store_a["ok"] or store_b["ok"]):
+        overall = "degraded"
+    else:
+        overall = "unhealthy"
+    checks = {
+        "store_a": store_a,
+        "store_b": store_b,
+        "chromium": chromium,
+        "gcs_bucket": gcs_bucket,
+    }
+    return {
+        "status": overall,
+        "ok": all_ok,
+        "service": "sentinel-engine",
+        "state": sm.state.value,
+        "timestamp": utc_now_iso(),
+        "checks": checks,
+        **checks,
     }
 
 
@@ -399,20 +601,52 @@ async def api_audit(
             run_id = sm.run_id or f"run-{uuid.uuid4().hex[:12]}"
             sm.run_id = run_id
             _stage_timings_ms["connect_ms"] = max(1, int((time.perf_counter() - t_connect) * 1000))
+            emit_pipeline_log(
+                run_id=run_id,
+                stage="connect",
+                store=target["store"],
+                store_url=target["store_url"],
+                duration_ms=_stage_timings_ms["connect_ms"],
+            )
 
             t_plan = time.perf_counter()
             plan = await _plan(target["store_url"])
             sm.test_plan = plan
             _stage_timings_ms["plan_ms"] = int((time.perf_counter() - t_plan) * 1000)
+            emit_pipeline_log(
+                run_id=run_id,
+                stage="plan",
+                plan_id=plan.plan_id,
+                planner_source=plan.planner_source,
+                fallback_reason=(
+                    plan.planner_diagnostics.fallback_reason if plan.planner_diagnostics else None
+                ),
+                duration_ms=_stage_timings_ms["plan_ms"],
+            )
 
             t_prove = time.perf_counter()
             sm.transition(EngineState.PROVING)
             proof = await asyncio.to_thread(run_proof_sync, plan, run_id, "initial")
             sm.initial_proof = proof
             _stage_timings_ms["prove_ms"] = int((time.perf_counter() - t_prove) * 1000)
+            emit_pipeline_log(
+                run_id=run_id,
+                stage="prove",
+                verdict=proof.verdict,
+                any_detected=proof.any_dark_pattern_detected,
+                unanimous_3_of_3=proof.unanimous_3_of_3,
+                duration_ms=_stage_timings_ms["prove_ms"],
+            )
 
             if not proof.any_dark_pattern_detected:
                 _stage_timings_ms["draft_preflight_ms"] = 0
+                emit_pipeline_log(
+                    run_id=run_id,
+                    stage="draft_preflight",
+                    event="stage_skipped",
+                    reason="zero_findings",
+                    duration_ms=0,
+                )
                 body = {
                     "status": "clean",
                     "test_plan": _d(plan),
@@ -436,10 +670,29 @@ async def api_audit(
                 plan,
             )
             _stage_timings_ms["draft_preflight_ms"] = int((time.perf_counter() - t_draft) * 1000)
+            emit_pipeline_log(
+                run_id=run_id,
+                stage="draft_preflight",
+                proposal_id=sm.patch_proposal.proposal_id,
+                patch_source=sm.patch_proposal.patch_source,
+                preflight_verdict=sm.patch_proposal.preflight_verdict,
+                diff_hash=sm.patch_proposal.diff_hash,
+                files_touched=sm.patch_proposal.files_touched,
+                duration_ms=_stage_timings_ms["draft_preflight_ms"],
+            )
             sm.transition(EngineState.AWAITING_APPROVAL)
             _start_approval_session(run_id, nonce=run_nonce)
             _set_approval_cookie(response, request, run_nonce)
         except FallbackSelectorValidationError as exc:
+            emit_pipeline_log(
+                run_id=sm.run_id,
+                stage="plan",
+                event="stage_failed",
+                level=logging.WARNING,
+                planner_source="fallback",
+                fallback_reason=exc.diagnostics.fallback_reason,
+                detail=redact_secrets(str(exc)),
+            )
             _clear_approval_guard_state()
             sm.reset()
             return JSONResponse(
@@ -489,9 +742,23 @@ async def api_approve(req: ApproveRequest, request: Request, response: Response)
         approved_at = utc_now_iso()
         try:
             patcher.apply_patch(run_dir, proposal, submitted_hash)
+            emit_pipeline_log(
+                run_id=run_id,
+                stage="approve",
+                proposal_id=proposal.proposal_id,
+                diff_hash=proposal.diff_hash,
+                approver=req.approver,
+            )
         except (patcher.HashMismatchError, patcher.AllowlistViolationError) as exc:
             _touch_approval_activity()
             sm.rejection_count += 1
+            emit_pipeline_log(
+                run_id=run_id,
+                stage="approve",
+                event="approval_rejected",
+                level=logging.WARNING,
+                error_class=exc.__class__.__name__,
+            )
             raise HTTPException(
                 status_code=403,
                 detail=f"{exc.__class__.__name__}: {exc}",
@@ -509,6 +776,13 @@ async def api_approve(req: ApproveRequest, request: Request, response: Response)
                 )
             _stage_timings_ms["re_prove_ms"] = int((time.perf_counter() - t_reprove) * 1000)
             sm.re_proof = re_proof
+            emit_pipeline_log(
+                run_id=run_id,
+                stage="re_prove",
+                verdict=re_proof.verdict,
+                unanimous_3_of_3=re_proof.unanimous_3_of_3,
+                duration_ms=_stage_timings_ms["re_prove_ms"],
+            )
             receipt = ledger.append(
                 receipts.build_receipt(
                     run_id=run_id,
@@ -520,6 +794,13 @@ async def api_approve(req: ApproveRequest, request: Request, response: Response)
                 )
             )
             sm.receipt = receipt
+            emit_pipeline_log(
+                run_id=run_id,
+                stage="seal",
+                receipt_id=receipt.receipt_id,
+                sha256=receipt.sha256,
+                prev_sha256=receipt.prev_sha256,
+            )
             sm.transition(EngineState.DONE)
             _clear_approval_guard_state()
             _clear_approval_cookie(response, request)

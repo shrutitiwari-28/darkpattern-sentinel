@@ -145,10 +145,18 @@ def main() -> None:
             wait_healthy(authed_client, url_b)
             wait_healthy(authed_client, url_eng)
 
+            deep_h = authed_client.get(f"{url_eng}/api/health/deep")
+            assert deep_h.status_code == 200, deep_h.text
+            deep_json = deep_h.json()
+            assert deep_json["status"] == "ok" and deep_json["ok"] is True, deep_json
+            assert deep_json["checks"]["store_a"]["ok"] is True
+            assert deep_json["checks"]["store_b"]["ok"] is True
+            assert deep_json["checks"]["chromium"]["ok"] is True
+
             for fname in ("newsreader-600.woff2", "plus-jakarta-sans-500.woff2", "plus-jakarta-sans-600.woff2", "jetbrains-mono-500.woff2"):
                 fr = authed_client.get(f"{url_eng}/static/fonts/{fname}")
                 assert fr.status_code == 200 and len(fr.content) > 5000
-            print("[PASS 2/8] Self-hosted .woff2 fonts & 3 service health checks OK")
+            print("[PASS 2/8] Self-hosted .woff2 fonts, 3 health checks & /api/health/deep OK")
 
             # Verify per-run HttpOnly approval nonce cookie preservation & 403 enforcement via API
             audit_r = authed_client.post(f"{url_eng}/api/audit?store=A")
